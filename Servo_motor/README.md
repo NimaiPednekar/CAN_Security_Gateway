@@ -42,7 +42,64 @@ A typical servo uses:
 
 Actual position limits depend on the servo model.
 ## 5.Important Formulas
+1. PWM Time Period
+Time Period = TON + TOFF
+Where:
+TON = HIGH pulse time
+TOFF = LOW pulse time
 
+3. PWM Frequency
+Frequency = 1 / Time Period
+For a servo motor:
+Time Period = 20 ms
+Frequency = 1 / 0.02
+Frequency = 50 Hz
+
+3. Duty Cycle
+Duty Cycle = (TON / Time Period) * 100
+Example for a 1.5 ms pulse:
+Duty Cycle = (1.5 / 20) * 100
+Duty Cycle = 7.5%
+
+5. Timer Counter Frequency
+Timer Counter Frequency = Timer Clock / (PSC + 1)
+Example:
+Timer Counter Frequency = 16 MHz / (15 + 1)
+Timer Counter Frequency = 1 MHz
+Therefore, one timer count = 1 microsecond.
+
+5. PWM Frequency Using Timer
+PWM Frequency = Timer Clock / ((PSC + 1) * (ARR + 1))
+Example:
+PWM Frequency = 16 MHz / ((15 + 1) * (19999 + 1))
+PWM Frequency = 50 Hz
+
+6. Servo Pulse Width
+Typical servo control values:
+Servo Position
+HIGH Pulse Width
+0° = 1000 microseconds
+90° = 1500 microseconds
+180° = 2000 microseconds
+These values are approximate and may vary depending on the servo motor.
+
+7. Servo Angle Calculation
+CCR1 = 1000 + (Angle * 1000 / 180)
+Where:
+CCR1 = Timer Compare Register value
+Angle = Required servo angle in degrees
+Example for 90°:
+CCR1 = 1000 + (90 * 1000 / 180)
+CCR1 = 1500
+
+8. Timer Register Values
+For a 16 MHz timer clock:
+Register          Value           Purpose
+PSC                15             Sets counter frequency to 1 MHz
+ARR               19999           Sets PWM period to 20ms
+CCR1              1000            Generates approximately 1 ms HIGH pulse
+CCR1              1500            Generates approximately 1.5 ms HIGH pulse
+CCR1              2000            Generates approximately 2 ms HIGH pulse
 ## 6. GPIO Configuration
 
 Selected GPIO pin: PA6
