@@ -1,5 +1,7 @@
 # CAN (Controller Area Network)
 
+Sources: [FastBit MCU2](https://www.udemy.com/course/microcontroller-programming-stm32-timers-pwm-can-bus-protocol/?couponCode=UDEAFFHP352026), [STM32F407 Reference Manual](https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+
 - Developed in late 1980s by german company Robert Bosch for the automotive industry.
 - Made to provide a reliable communication (in automotive especially) which is robust.
 - Multi-Master serial communication.
