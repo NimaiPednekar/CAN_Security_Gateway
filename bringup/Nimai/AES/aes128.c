@@ -41,7 +41,8 @@ static void sub_bytes(uint8_t state[16]){
 static uint8_t xtime(uint8_t x){
     // multiplying by 0x02 is same as left shifting by 1
     // then, if msb is 0, done with multiplication
-    // if 1, have to reduce with irreduceable polynomial = x^8 + x^4 + x^3 + x + 1 = 0x1b
+    // if 1, have to reduce with irreducible polynomial = x^8 + x^4 + x^3 + x + 1 = 0x1b
+    // Note that the polynomial directly translates to 0x11b, but we use 0x1b as the but mask for overflow reduction.
     return ((x << 1) ^ ((x & 0x80 ? 0x1b : 0x00)));
 }
 
@@ -97,7 +98,10 @@ static void mix_column(uint8_t state[16]){
         uint8_t a1 = state[j + 1];
         uint8_t a2 = state[j + 2];
         uint8_t a3 = state[j + 3];
-
+        
+        // xtime(a0) = [02].a0,
+        // [03].a0 = xtime[a0]^a0
+        // below is just the expansion of the above matrix multiplication.
         state[j + 0] = xtime(a0) ^ (xtime(a1) ^ a1) ^ a2 ^ a3;
         state[j + 1] = a0 ^ xtime(a1) ^ (xtime(a2) ^ a2) ^ a3;
         state[j + 2] = a0 ^ a1 ^ xtime(a2) ^ (xtime(a3) ^ a3);
@@ -171,7 +175,8 @@ void aes128_encrypt(const uint8_t rk[176], const uint8_t in[16], uint8_t out[16]
         mix_column(state);
         add_round_key(state, &rk[i*16]);
     }
-
+    
+    // Last Round, skips mix column
     sub_bytes(state);
     shift_rows(state);
     add_round_key(state, &rk[160]);
