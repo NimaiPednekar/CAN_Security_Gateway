@@ -1,4 +1,11 @@
-# AUTOSAR (Classic Platform Architectural Context)
+# AUTOSAR
+
+**Sources**: \
+[Vector - Learning AUTOSAR Course](https://elearning.vector.com/mod/page/view.php?id=437) \
+[How CAN works in AUTOSAR](https://dbcutility.com/blog/autosar-can-stack) \
+[SecOC explained: authenticated CAN messages with MACs and freshness values](https://dbcutility.com/blog/secoc-explained/) \
+[AUTOSAR SecOC Specification](https://www.autosar.org/fileadmin/standards/R19-11/CP/AUTOSAR_SWS_SecureOnboardCommunication.pdf) \
+[CINNAMON](https://arxiv.org/pdf/2111.12026)
 
 ## Fundamentals
 
@@ -107,9 +114,10 @@ Introduced in **AUTOSAR 4.3.0**, the 3-layer Crypto Stack decouples security con
 
     - No Availability / DoS Protection: Cannot prevent physical bus flooding or dominant-bit jamming.
 
-![Diagram](images/SecOC_BSW.png)
+![Diagram](images/SecOC_BSW.png) \
+[Page 8 of AUTOSAR SecOC Specification]
 
-## Core SecOC Terminology and Profile 1 Format
+## SecOC Terminology and Profile 1 Format
 - Authentic I-PDU: The original, unprotected application payload packed by COM before security processing.
 
 - Secured I-PDU: The protected PDU transmitted on the bus, combining the Authentic I-PDU with a truncated Freshness Value and truncated MAC.
@@ -134,9 +142,10 @@ Because a full 128-bit AES-CMAC tag (16 bytes) and 64-bit Freshness Value (8 byt
 - Binding CAN_ID and all 64 bits of Full_FV inside DataToAuthenticator authenticates both values even though neither is sent in full inside the 8-byte payload.
 
 ### SecOC Flow Diagram
-![Diagram](images/SecOC_Flow.png)
+![Diagram](images/SecOC_Flow.png) \
+[Page 29 of AUTOSAR SecOC Specification]
 
-**How the SecOC Flow Diagram Works?** \
+**How the SecOC Flow Diagram Works?** 
 - The diagram splits secure CAN communication into two halves—locking the message on the Sender and checking it on the Receiver:
     - Sender Side:
         1) Grab the data and counter: The sender starts with the raw message (PDU + its CAN_ID / Data ID) and reads its internal Monotonic counter (CNT, a counter that only ever counts up by 1).
@@ -189,14 +198,16 @@ Because a full 128-bit AES-CMAC tag (16 bytes) and 64-bit Freshness Value (8 byt
 ## How CINNAMON Works
 
 ### Block Diagram
-![Diagram](images/CINNAMON_BD.png)
+![Diagram](images/CINNAMON_BD.png) \
+[Page 4 of CINNAMON Research Paper]
 
 - Cinnamon sits inside the Communication Services layer of Classic AUTOSAR, acting as an outer wrapper around the standard SecOC Module.
 - On one side, it talks to PduR (PDU Router) to receive outgoing CAN frames and send secured frames down to CanIf.
 - On the other side, it talks to CSM (Crypto Service Manager) - passing authentication jobs to SecOC's K_AUTH key and encryption/decryption jobs to CINNAMON's K_ENC key.
 
 **CINNAMON Secured CAN Data Field:** \
-![Diagram](images/CINNAMON_Field.png)
+![Diagram](images/CINNAMON_Field.png) \
+[Page 6 of CINNAMON Research Paper]
 
 - Data locked with symmetric encryption so the payload and tag are unreadable.
 - In the paper's full-encryption profile, all 8 bytes are encrypted when sender and receiver maintain counters out-of-band.

@@ -1,6 +1,6 @@
-z# AES (Advanced Encryption Standard)
+# AES (Advanced Encryption Standard)
 
-Sources: \
+**Sources:** \
 [Understanding Cryptography](https://gnanavelrec.wordpress.com/wp-content/uploads/2019/06/2.understanding-cryptography-by-christof-paar-.pdf) \
          [Lecture 8: Advanced Encryption Standard (AES) by Christof Paar](https://www.youtube.com/watch?v=NHuibtoL_qk) \
          [CMAC: Cipher-Based Message Authentication](https://laoutaris.cc/blog/cmac_guide/) \
@@ -74,7 +74,7 @@ For example, {01100011} is represented by the polynomial x<sup>6</sup> + x<sup>5
 - AES is not a Feistel Cipher.
 - AES encrypts all 128 bits of the data path in one round.
 
-### AES Block Diagram
+### AES Block Diagram [Page 91 in Understanding Cryptography TB]
 ![Diagram](images/AES_BD.png)
 
 - Each round consists of 4 layers.
@@ -88,7 +88,7 @@ For example, {01100011} is represented by the polynomial x<sup>6</sup> + x<sup>5
 
 ## Internals of AES
 - **What happens inside the layers ?**
-![Diagram](images/AES_Round_Functions.png)
+![Diagram](images/AES_Round_Functions.png) [Page 100 in Understanding Cryptography]
 
 - The 128 bit data path is split into 16 bytes.
 - Consider x1 as input of 128 bits (all zeros), the algo will produce y1 as output.
@@ -127,7 +127,7 @@ For example, {01100011} is represented by the polynomial x<sup>6</sup> + x<sup>5
 - S(A<sub>i</sub>) = B<sub>i</sub> 
 - All 16 S-boxes are identical.
 
-**Operations within the S-Box** \
+**Operations within the S-Box** [Page 102 in Understanding Cryptography]\
 ![Diagram](images/AES_SBox.png)
 
 **S-Box Table** [Page 14 of Official AES Documentation] \
@@ -138,13 +138,14 @@ For example, {01100011} is represented by the polynomial x<sup>6</sup> + x<sup>5
 
 - Very systematic if we write the state (i.e., the 16 byte of the data path) as a 4x4 matrix
 
-![Diagram](images/AES_ShiftRows.png)
+![Diagram](images/AES_ShiftRows.png)[Page 104 in Understanding Cryptography]
 
 ### Mix Column Layer
 
 - Ex: 1st MixCol Box 
 
-![Diagram](images/AES_MixColumn.png)
+![Diagram](images/AES_MixColumn.png) \
+[Page 105 in Understanding Cryptography]
 
 - Remember all B<sub>i</sub>, C<sub>i</sub> and constants are bytes.
 - (.) is GF(2<sup>8</sup>) multiplication and (+) is GF(2<sup>8</sup>) addition.
