@@ -1,10 +1,45 @@
-# AES (Advanced Encryption Standard)
+z# AES (Advanced Encryption Standard)
 
 Sources: \
 [Understanding Cryptography](https://gnanavelrec.wordpress.com/wp-content/uploads/2019/06/2.understanding-cryptography-by-christof-paar-.pdf) \
          [Lecture 8: Advanced Encryption Standard (AES) by Christof Paar](https://www.youtube.com/watch?v=NHuibtoL_qk) \
          [CMAC: Cipher-Based Message Authentication](https://laoutaris.cc/blog/cmac_guide/) \
-         [Counter Mode (CTR)](https://www.youtube.com/watch?v=zX0PZtqerCI)
+         [Counter Mode (CTR)](https://www.youtube.com/watch?v=zX0PZtqerCI) \
+         [Official AES Documentation](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf)
+
+## Mathematical Preliminaries
+- For some transformations of the AES algorithms, each byte in the state array is interpreted as one of the 256 elements of a finite field, also known as a Galois Field, denoted by GF(2<sup>8</sup>).
+- In order to defne addition and multiplication in GF(2<sup>8</sup>), each byte {b7 b6 b5 b4 b3 b2 b1 b0} is interpreted as a polynomial, denoted by b(x), as follows: \
+b(x) = b<sub>7</sub>x<sup>7</sup> + b<sub>6</sub>x<sup>6</sup> + b<sub>5</sub>x<sup>5</sup> + b<sub>4</sub>x<sup>4</sup> + b<sub>3</sub>x<sup>3</sup> + b<sub>2</sub>x<sup>2</sup> + b<sub>1</sub>x<sup>1</sup> + b<sub>0</sub>
+
+For example, {01100011} is represented by the polynomial x<sup>6</sup> + x<sup>5</sup> + x + 1.
+
+### Addition in GF(2<sup>8</sup>)
+- In order two elements in the finite field, the coefficients of the polynomials that represent the elements are XORed together.
+- Ex: \
+  (x<sup>6</sup> + x<sup>4</sup> + x<sup>2</sup> + x + 1) + (x<sup>7</sup> + x + 1) \
+  {01010111} ^ {10000011} = {11010100} = x<sup>7</sup> + x<sup>6</sup> + x<sup>4</sup> + x<sup>2</sup>
+
+### Multiplication in GF(2<sup>8</sup>)
+- The symbol `.` denotes multiplication in finite field.
+- Defined in two steps
+    1) the two polynomials that represent the bytes are multiplied as polynomials.
+    2) the resulting polynomial is reduced modulo the following fixed polynomial (irreducible polynomial) \
+    m(x) = x<sup>8</sup> + x<sup>4</sup> + x<sup>3</sup> + x + 1
+- Within both steps, the individual coefficients of the polynomials are reduced modulo 2.
+- The product b.{02}, can be expressed as xTIMES(b): \
+    xTIMES(b) = \
+    {b<sub>6</sub> b<sub>5</sub> b<sub>4</sub> b<sub>3</sub> b<sub>2</sub> b<sub>1</sub> b<sub>0</sub> 0} if b<sub>7</sub>  = 0 \
+                {b<sub>6</sub> b<sub>5</sub> b<sub>4</sub> b<sub>3</sub> b<sub>2</sub> b<sub>1</sub> b<sub>0</sub> 0} ^ {0 0 0 1 1 0 1 1}   if b<sub>7</sub> = 1
+- Example: \
+    0x83 . 0x02 (x<sup>7</sup> + x + 1)(x)
+    1) Multiply by x \
+        x.(x<sup>7</sup> + x + 1) = (x<sup>8</sup> + x<sup>2</sup> + x)
+    2) Reduce using x<sup>8</sup> equivalent to x<sup>4</sup> + x<sup>3</sup> + x + 1 \
+        (x<sup>4</sup> + x<sup>3</sup> + x + 1) + x<sup>2</sup> + x = x<sup>4</sup> + x<sup>3</sup> + x<sup>2</sup> + 2x + 1 \
+        => x<sup>4</sup> + x<sup>3</sup> + x<sup>2</sup> + 1 = 0x1D\
+        - Reduced Modulo 2 means retaining the remainder of the coefficients % 2. Therefore, x is omitted.
+- The result, 0x1D is same as `(0x83 << 1) ^ 0x1b`.
 
 ## History
 - Originally submitted as Rijndael by Joan Daemen and Vincent Rijmen and standardised by NIST in 2001 - replaced DES [Data Encryption Standard] after DES's 56-bit key became vulnerable to brute-force attacks and 3DES proved too slow in software.
@@ -17,6 +52,19 @@ Sources: \
       192 bit key length - 12 rounds.
       256 bit key length - 14 rounds.
 - AES is a byte oriented cipher unlike DES which is bit oriented.
+
+## The State
+- Internally, the algos for the AES block ciphers are performed on a 2-D array (4 x 4) of bytes called the **state**.
+- These 16 bytes are arranged in column-major layout. \
+  So state[16] is arranged as:
+  ```
+  s[0]  s[4]  s[8]   s[12]   (Row 0)
+  s[1]  s[5]  s[9]   s[13]   (Row 1)
+  s[2]  s[6]  s[10]  s[14]   (Row 2)
+  s[3]  s[7]  s[11]  s[15]   (Row 3)
+  ```
+- Columns occupy 4 contiguous memory locations.
+- Rows are spaced by an offset of 4 bytes.
 
 ## Remarks
 1) AES is by now the most important symmetric algorithm in the world.
@@ -36,43 +84,55 @@ Sources: \
     4) Key addition
 - Last round does not have the MixCol layer.
 - At the beginning of AES and at the very end a subkey is added - "Key Whitening".
+- Because both **AES-CTR** and **AES-CMAC** only require forward block encryption, our implementation will omit the inverse cipher layers (InvSubBytes, InvShiftRows, InvMixColumns).
 
 ## Internals of AES
 - **What happens inside the layers ?**
 ![Diagram](images/AES_Round_Functions.png)
 
 - The 128 bit data path is split into 16 bytes.
-
 - Consider x1 as input of 128 bits (all zeros), the algo will produce y1 as output.
 - Consider another x2 as input of 128 bits (1 followed by all zeros), the algo will produce y2 as output.
 - We dont want y1 to look similar to y2, in other words there should be no correlation between y1 and y2.
 - This concept is called diffusion at an algorithm level.
+
+### Round Key Generation
+
+- AES-128 uses **11 distinct 16-byte subkeys** (K<sub>0</sub> through K<sub>10</sub>) — one for initial Key Whitening before Round 1, plus one at the end of each of the 10 rounds.
+- 11 subkeys * 16 bytes = **176 bytes** total.
+- **Step 1 — Initial Master key (K<sub>0</sub>):**
+  - The first 16 bytes are copied directly from the 16-byte master key.
+- **Step 2 — Generating Remaining Keys:**
+  - Words are computed 4 bytes at a time using two rules:
+    1. **Regular words (`i % 4 != 0`, i.e., `bytes_generated % 16 != 0`):** \
+       W[i] = W[i - 4] ^ W[i - 1]
+    2. **Every 4th word (`i % 4 == 0`, start of each new 16-byte round key):** \
+       Passes W[i - 1] through the non-linear **`g()`** function first: \
+       W[i] = W[i - 4] ^ g(W[i - 1])
+- Inside the g() Function:
+    1) RotWord: Cyclically shifts the 4 bytes left by 1 position ([B0, B1, B2, B3] -> [B1, B2, B3, B0]) so key bytes diffuse across all four state columns.
+    2) SubWord: Substitutes all 4 bytes through the AES S-Box to inject non-linearity (prevents reversing a leaked round key back to the master key).
+    3) Rcon XOR: XORs the leftmost byte with the round constant rcon[round] to break symmetry across rounds. Each constant is computed in GF(2<sup>8</sup>) via xtime starting from 0x01:
+    rcon[10] = { 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36 }
+
+- Example (First 4 Bytes of K1 — rk[16..19]): 
+    - Given master key bytes W[0] = rk[0..3] = [2b, 7e, 15, 16] and W[3] = rk[12..15] = [09, cf, 4f, 3c]: 
+    - RotWord(W[3]): [09, cf, 4f, 3c] -> [cf, 4f, 3c, 09] 
+    - SubWord: [S(cf), S(4f), S(3c), S(09)] = [8a, 84, eb, 01]  
+    - Rcon (rcon[1] = 0x01): [8a ^ 01, 84, eb, 01] = [8b, 84, eb, 01] = g(W[3]) 
+    - Final XOR (W[0] ⊕ g(W[3])): [2b, 7e, 15, 16] ^ [8b, 84, eb, 01] = [a0, fa, fe, 17]
 
 ### Byte Substitution Layer 
 
 - S(A<sub>i</sub>) = B<sub>i</sub> 
 - All 16 S-boxes are identical.
 
-**Operations within the S-Box**
+**Operations within the S-Box** \
 ![Diagram](images/AES_SBox.png)
 
-**S-Box Table**
+**S-Box Table** [Page 14 of Official AES Documentation] \
 ![Diagram](images/AES_S_Box_Table.png)
-
-Note that this table directly gives B<sub>i</sub> and **not** B<sup>'</sup><sub>i</sub>
-
-- Ex: \
-    A<sub>i</sub> = C2 (hex) = (X, Y) = 1100 0010 \
-    B<sub>i</sub> = S(A<sub>i</sub>) = 2F (hex) = 0010 1111
-
-**How is the S-Box Table constructed ?**
-
-- Ex: \
-    A<sub>i</sub> = 1100 0010 \
-    A<sub>i</sub> = X<sup>7</sup> + X<sup>6</sup> + X<sup>1</sup> \
-    B<sub>i</sub> = X<sup>5</sup> + X<sup>4</sup> + X<sup>3</sup> + X<sup>2</sup> + X<sup>1</sup> \
-    A<sub>i</sub> * B<sub>i</sub> = 1 mod P(x) \
-    where P(x) = AES Irreducible Plynomial
+- Instead of computing polynomial inverses at runtime, we store all 256 values of the s box in flash.
 
 ### Shift Rows Layer 
 
