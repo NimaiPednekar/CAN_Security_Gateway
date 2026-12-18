@@ -1,0 +1,92 @@
+/dts-v1/;		// Mandatory version marker for dtc
+
+// Include Files
+//#include <CPU.dtsi>				// If required: CPU core definitions (e.g. arm/armv7-m.dtsi)
+#include <st/f4/stm32f407Xg.dtsi>		// Mandatory: SoC definitions
+// pinctrl definition file specidfic to your MCU variant
+// modules/hal/stm32
+#include <st/f4/stm32f407v(e-g)tx-pinctrl.dtsi>
+//#include <optional-bindings.h>		// Optional: constants (GPIO flags, clocks, interrupts)
+
+// /memreserve/ <base> <size>;		// Optional: memory reservation (s)
+
+/ {					// Root Node (Mandatory)
+	model = "Board Name";		// Optional: human readable description
+	compatible = "vendor,board";    // Mandatory: at least one compatible string
+
+	// Optional: global settings
+	chosen {
+		zephyr,console = &usart2;
+		zephyr,sram = &sram0;
+		zephyr,flash = &flash0;
+	};
+
+	aliases {
+		led0 = &led2;
+	};
+
+	// Optional: peripheral/device nodes
+
+	leds {
+		compatible = "gpio-leds";
+		led1: led_1 {
+			gpios = <&gpiod 12 GPIO_ACTIVE_HIGH>;
+			label = "USER_LED1";
+		};
+		led2: led_2 {
+			gpios = <&gpiod 13 GPIO_ACTIVE_HIGH>;
+			label = "USER_LED2";
+		};
+		led3: led_3 {
+			gpios = <&gpiod 14 GPIO_ACTIVE_HIGH>;
+			label = "USER_LED3";
+		};
+	};
+
+}; // end of root node
+
+&rcc {
+	ahb-prescaler = <1>;
+	clock-frequency = <DT_FREQ_M(16)>;
+	apb1-prescaler = <1>;
+	apb2-prescaler = <1>;
+};
+
+&i2c1_sda_pb7 {
+	bias-disable;
+};
+
+&i2c1_scl_pb6 {
+	bias-disable;
+};
+
+&usart2 {
+	pinctrl-0 = <&usart2_tx_pa2 &usart2_rx_pa3>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "okay";
+};
+
+&i2c1 {
+
+	pinctrl-0 = <&i2c1_scl_pb6 &i2c1_sda_pb7>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	mpu6050@68 {
+		compatible = "invensense,mpu6050";
+		int-gpios = <&gpioa 0 GPIO_ACTIVE_HIGH>;
+
+		// *-gpios ==> a generic phandle-array property name
+		// gpio ==> this is the name of the specifier space
+		// we can only use & to those provider inside which #SPECIFIER_NAME-cells
+		// property is defined
+		// in this example, we can only use & to those provider inside which
+		// #gpio-cells property is defined.
+
+		// In general, a phandle-array property names 'bars' implicitly uses the
+		// specifier name 'bar'
+
+		reg = <0x68>;
+	};
+};

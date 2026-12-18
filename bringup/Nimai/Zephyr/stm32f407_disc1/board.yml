@@ -1,0 +1,13 @@
+board:
+  name: nimai_stm32f407vgt6_disc1
+  vendor: nimai
+  revision:
+    format: major.minor.patch
+    default: "1.0.0"
+    exact: true
+    revisions:
+      - name: "1.0.0"
+      - name: "1.1.0"
+  socs:
+  - name: stm32f407xx
+
