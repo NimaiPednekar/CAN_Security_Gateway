@@ -128,18 +128,6 @@ EXTRAVERSION =      # A free text tag that gets appended to the numeric version 
 
 ### **Creating an application by hand**
 
-1. Create a custom board port by adding a new board folder, a DTS from scratch, an optional pin control include, a board YAML file, Kconfig files, and CMakeLists.
-
-2. Enable required on chip peripherals in the DTS, add a led's node and an aliases section for led0 and the console UART, then build the new board target with west.
-
-3. Write a minimal blinky that uses the GPIO subsystem. Configure the LED pin and toggle it every 500 milliseconds using gpio_pin_configure_dt and gpio_pin_toggle_dt.
-
-4. Get device bindings from the devicetree using DEVICE_DT_GET or device_get_binding, and verify readiness with device_is_ready.
-
-5. Inspect the merged devicetree with west build -t devicetree to confirm that the LED alias maps to the expected pin.
-
-6. Keep the app portable by using devicetree aliases instead of hard coded pins.
-
 **Device Tree**
 
 - A data format and language for describing hardware in a platform independent way.
@@ -269,3 +257,177 @@ mydevice@0x40001000 {
     - This 'phandle' tells the system: "node-a uses node-b as its interrupt controller.
     - How is this phandle info actually useful for us application or driver developers? 
         - we rely on devicetree_generated.h, which provides macros. These macros describe the phandle relationships, and that's how we access and use them in our applications and drivers.
+
+- **'phandles'** property 
+    - phandles properties are lists of node references in devicetree, used to connect one device to others.
+    - They are most often used for pin assignments, mode/state selection, clock or power parent lists, and similar relationships where no per-entry arguments are needed.
+
+- **'phandle-array'** type 
+    - A phandle-array property is used whenever a consumer device needs to:
+        - Reference another node (the provider/owner of a resource) and
+        - Provide extra metadata (argument cells) that describe how it uses that resource.
+
+        ```dts
+        gpios = <&gpioa 5 GPIO_ACTIVE_HIGH>;            // &gpioa - phandle to gpioa node. Args: pin number and flags
+
+        pwms = <&pwm15 0 100000 PWM_POLARITY_NORMAL>;   // &pwm15 - phandle to pwm15 node. Args: channel index, period, polarity 
+        ```
+    - Values that follow the phandle are called specifiers.
+    - Interrupts in devicetree are described with a phandle-array.
+    - One of the most common use of a phandle array type is to describe a consumers interrupt wiring to its driver by referencing the provider and adding specific cells such as pin or line number and trigger flags, so the driver can configure the provider correctly.
+
+    **Specifier space**
+    - Why do we describe a GPIO pin like this? Who decides this format?
+    ```dts
+    int-gpios = <&gpioa 0 GPIO_ACTIVE_HIGH>;
+    ```
+    - Above is a specifier space of 2 cells.
+    ```dts
+    some-phandle-array-prop = <&foo 1 2>, <&bar 3>; // Specifier space of 2 cells and specifier space of 1 cell.
+    ```
+    - A specifier space defines how many argument cells follow a phandle in a phandle-array property and what those cells mean.
+    - It's defined by the provider node through a property like #gpio-cells, #pwm-cells, #clock-cells, etc.
+
+
+## Custom board porting and bring up
+
+![Diagram](images/LED_Blinking.png)
+
+- Two ways to drive LEDs in Zephyr 
+    1. Using the Zephyr binding + built-in LED driver
+        - You describe LEDs in devicetree under a node with compatible = "gpio-leds".
+        - The Zephyr LED driver (led_gpio.c) automatically binds to this node.
+        - Your application then uses the LED API (led_on(), led_off()) from led.h.
+        - Advantage: portable, abstract, no direct GPIO handling needed.
+
+    2. Using your own driver / direct GPIO API 
+        - You skip the gpio-leds binding and just configure the GPIO pin directly.
+        - Your devicetree only describes the GPIO controller and pins.
+        - The application uses the GPIO API (gpio_pin_set_dt(), etc) from gpio.h.
+        - Advantage: custom behaviour, but less portable and less "Zephyr-idiomatic".
+
+### Zephyr 'board' directory structure 
+
+- When contributing to Zephyr, a <VENDOR> subdirectory is mandatory inside the boards/folder.
+- For local repositories, any folder structure under <your-repo>/boards is acceptable.
+- If your vendor exists in dts/bindings/vendor-prefixes.txt, you must use that vendor prefix as <VENDOR>. Otherwise you may keep your board directory inside boards/others.
+- The directory name does not have to match the board name, and multiple boards can be defined in a single directory.
+
+**board.yaml** file 
+1. board.yaml is the high level metadata for a board. It tells Zephyr the board name, vendor, supported SoC's and variants, and any revisions.
+2. board.yaml is **mandatory** in the board directory and provides the metadata west indexes.
+3. The board name you use with west build -b <name> is the name defined in board.yaml.
+
+**Kconfig.\<board>**
+- The base software configuration for selecting SoC and other board and SoC related settings. This file is mandatory.
+- <board> is exactly the board name defined in your board.yml and shown by west boards.
+- Example: if board.yml says name: nimai_stm32f407vgt6_disc1, the file should be Kconfig.nimai_stm32f407vgt6_disc1
+
+**\<board>_defconfig**
+- Sets minimal, safe defaults so the board compiles and runs immediately. Enable only what is needed for basic bring up, such as the console and a default UART.
+- The application developer can override board defaults in prj.conf
+- During a build you can also adjust settings in menuconfig, if you want those changes to persist, save them back into prj.conf
+    
+    - **CONFIG_GPIO = y**
+    - It builds the hardware agnostic GPIO subsystem and API. After it is enabled, your code can call functions like gpio_pin_configure and gpio_pin_set.
+
+    Note 
+    - Enabling CONFIG_GPIO alone will not help you to control MCU's gpios. You also need.
+        1. The SoC specific GPIO driver selected by the SoC Kconfig, for example an STM32 GPIO driver.
+        2. GPIO controller nodes in Devicetree with status = "okay" so device instances are created.
+
+    Keep this in \<board>_defconfig because:
+        1. Almost all applications require GPIO functionality.
+        2. We don't know what is the status of this config item in Kconfig tree.
+        3. It does not harm even if it is enabled elsewhere.
+
+### Zephyr Build Process 
+
+![Diagram](images/build_process.png)
+
+**How Linux consumes Devicetree?**
+
+Typical Flow:
+Bootloader -> loads kernel image + .dtb -> kernel initializes drivers using the .dtb 
+
+- A .dtb file is a Device Tree Blob, a binary encoding of the hardware description from .dts and .dtsi sources.
+- It is produced by the Device Tree Compiler (DTC).
+
+**How Zephyr consumes Devicetree?**
+
+Zephyr does not generate or use a .dtb (Device Tree Blob) like linux does.
+
+Zephyr's flow:
+.dts -> preprocessed/analyzed -> direct C code generation
+
+Instead of generating a .dtb, it uses -E (preprocessor) and custom scripts to:
+- Generate zephyr.dts -> a preprocessed text version of the full tree.
+- Generate edt.pickle -> a Python object used in build analysis.
+- Generate devicetree_generated.h -> a C header file containing all devicetree data as C macros/constants (used by drivers and applications).
+
+**/chosen node**
+
+- The /chosen node acts as a global metadata node for the firmware or os. It holds global configuration information that the firmware needs at startup.
+- It maps logical roles (like "main RAM", "system flash", "console device", or "boot source") to physical hardware nodes.
+- Ensures global consistency across boards and vendors by offering a standardized mechanism to expose key firmware metadata, including memory configuration, base addresses, console interfaces, and boot locations.
+
+```dts
+/ {
+    chosen {
+        zephyr,flash = &flash0;                     // main program flash
+        zephyr,sram = &sram0;                       // main system ram
+        zephyr,console = &usart2;                   // system console UART
+        zephyr,code-partition = &slot0_partition;   // image partition
+    };
+};
+``` 
+- **property name**: It is defined by Zephyr's DTS binding for the /chosen node (not by hardware vendor).
+- **&flash0**: this is the property value, a phandle (pointer or reference) to another node elsewhere in you DTS that represents the actual flash device.
+
+## Zephyr Application 001: LED Blinky on a custom board.
+
+- Goal of this application is to build and run a minimal Zephyr program that toggles an on board LED using the GPIO subsystem.
+
+- What it does 
+    - Starts with LED off 
+    - Toggles the LED off and on in a loop.
+    - Uses a default period of 500 ms
+    - Prints a simple status message to the console while running.
+
+### gpio_is_ready_dt()
+
+- gpio_is_ready_dt() is a GPIO subsystem convenience wrapper around device model API device_is_ready().
+- It does runtime check that the GPIO controller device referenced by your devicetree spec exits and is usable.
+- It confirms the device model ran the driver initialization for that GPIO port and that initialization returned success.
+- For STM32 GPIO, it typically means the port level bring up completed, including enabling the peripheral clock and any required power domain setup.
+
+### How Zephyr turns devicetree nodes into usable device instances
+
+- Each enabled devicetree node that corresponds to a physical device and is supported by a driver results in a struct device instance being defined as a static object at build time and initialized during boot (system startup sequence that runs after reset and before your application main()).
+
+- That struct device object is stored as a static object (not dynamically allocated by you).
+
+- During boot, Zephyr runs each device's init function and updates dev->state->initialized and dev->state->init_res.
+
+- When your application uses devicetree based macros, it gets a pointer to an existing struct device instance that was created during the build and initialized before main().
+
+- For example, STM32 often has seperate controllers like GPIOA, GPIOB, GPIOC. Each enabled controller is a seperate **struct device** instance.
+
+### Why prefer application overlays over editing the board DTS 
+
+- If you edit the board dts and add application specific custom properties or wrapper compatibilities, every application that uses the board must also carry the matching custom binding, otherwise their builds will break.
+
+- Using an application overlay keep the base board DTS generic and reusable, and the customization stays only with the application that needs it.
+
+### Devicetree Overlay 
+
+- A devicetree overlay is an application level DTS fragment that is merged with the board devicetree during the build, letting you add or override nodes and properties without modifying the board DTS. It helps you keep board files generic and reusable while each application can apply its own hardware configuration tweaks and custom properties safely.
+
+**Creating devicetree overlays in Zephyr**
+
+1. In your application root, create a folder named boards.
+2. Create an overlay file named exactly like your dts for example \
+    boards/nimai_stm32f407vgt6_disc1_stm32f407xx.overlay
+3. Put your devicetree changes inside that file and build normally.
+4. If you do not set CMake variable DTC_OVERLAY_FILE, Zephyr will automatically pick up boards/\<BOARD>.overlay if it exists
+
