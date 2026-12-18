@@ -1,0 +1,5 @@
+../Core/Src/SSD1306.c:49:26:OLED_SendCmd	32	static
+../Core/Src/SSD1306.c:56:26:OLED_SendPage	32	static
+../Core/Src/SSD1306.c:77:19:OLED_Init	56	static
+../Core/Src/SSD1306.c:120:19:OLED_Clear	144	static
+../Core/Src/SSD1306.c:132:19:OLED_PrintLine	152	static
