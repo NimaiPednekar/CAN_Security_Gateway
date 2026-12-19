@@ -74,16 +74,13 @@ void Servo_SetAngle(int angle)
     angle = 180;
   }
 
-  uint32_t pulse = 1000 + ((angle * 1000) / 180);
+  uint32_t pulse = 1000 + ((angle * 1000) / 180);//It converts the desired angle into a PWM pulse width.
+                                                 //Because the servo understands pulse width, not the angle value directly.
+                                                 //each count represents 1 µs
   __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
   current_angle = angle;
 }
 
-/**
- * @brief  Smoothly moves the servo to target_angle at a controlled speed.
- * @param  target_angle: Destination angle (0 to 180 degrees)
- * @param  speed_ms: Delay in milliseconds per 1-degree step (lower = faster, 0 = instant)
- */
 void Servo_Move(int target_angle, uint32_t speed_ms)
 {
   if (target_angle < 0)
