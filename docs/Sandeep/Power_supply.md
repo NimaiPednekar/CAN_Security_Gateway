@@ -43,7 +43,7 @@ Current figures are approximate typical and worst-case estimates and can vary sl
   * Standard potentiometers are typically rated for only **~0.1–0.5 W**, while servo startup spikes pull **~0.55–1.8 A**.
   * Any change in load current alters the divider ratio, causing the output voltage to collapse whenever a servo moves or an MCU boots.
   * Wastes power continuously as heat and provides no voltage regulation or over-current protection.
-* **Why discarded:** Unsafe for powering motors or digital boards; the wiper burns out quickly and voltages swing unpredictably. *(Potentiometers are only suited for high-impedance ADC inputs such as the throttle sensor.)*
+* **Why discarded:** Unsafe for powering motors or digital boards; the wiper burns out quickly and voltages swing unpredictably. 
 
 ---
 
