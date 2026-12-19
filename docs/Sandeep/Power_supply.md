@@ -144,10 +144,10 @@ flowchart LR
 
 ## 5. Key Wiring & Safety Rules
 
-- **Verify voltage before connecting loads:** Measure the SMPS `V+` / `COM` terminals with a multimeter and set the trim pot to **5.0 V** before plugging in the BeagleBone Black (keep under 5.2 V; 6 V can damage its TPS2051 USB switch and PMIC).
-- **Separate logic and servo branches:** Run dedicated wire pairs straight from the SMPS screw terminals to the servo rail—do not feed servo power through microcontroller pins or breadboard tracks.
+- **Verify voltage before connecting loads:** Measure the power adapter `V+` / `COM` terminals with a multimeter  before plugging in the BeagleBone Black .
+- **Separate logic and servo branches:** Run dedicated wire pairs straight from the power adapter terminals to the servo rail—do not feed servo power through microcontroller pins or breadboard tracks.
 - **Protect the servo branch:** Place a **3 A inline fuse** on the servo `+5 V` line so an accidental short cannot overheat thin jumper wires powered by a 10 A supply.
 - **Suppress startup spikes locally:** Add a **1000 µF (16 V+) electrolytic capacitor** in parallel with a **100 nF ceramic capacitor** directly across the servo `+5 V` and `GND` pins, keeping servo leads short (under ~30 cm).
 - **Single star ground:** Tie all `GND` returns together at the SMPS `COM` terminal block so servo motor return currents do not flow through MCU or CAN ground traces.
 - **Stagger servo movement in firmware:** Offset simultaneous servo starts by ~50–100 ms to avoid overlapping peak spikes.
-- **Do not raise the rail to 6.0 V:** Raising the SMPS trim pot to get extra MG995 torque risks damaging both the SG90 (6.0 V max) and the BeagleBone Black (5.25 V max).
+
