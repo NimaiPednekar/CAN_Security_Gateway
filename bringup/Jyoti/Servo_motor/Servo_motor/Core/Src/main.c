@@ -43,7 +43,7 @@
 TIM_HandleTypeDef htim3;
 
 /* USER CODE BEGIN PV */
-
+static int current_angle = 90;  
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -53,30 +53,68 @@ static void MX_TIM3_Init(void);
 /* USER CODE BEGIN PFP */
 void Servo_Init(void);
 void Servo_SetAngle(int angle);
+void Servo_Move(int target_angle, uint32_t speed_ms);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 void Servo_Init(void)
 {
-    HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
 }
 
 void Servo_SetAngle(int angle)
 {
-    if (angle < 0)
+  if (angle < 0)
+  {
+    angle = 0;
+  }
+  if (angle > 180)
+  {
+    angle = 180;
+  }
+
+  uint32_t pulse = 1000 + ((angle * 1000) / 180);
+  __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
+  current_angle = angle;
+}
+
+/**
+ * @brief  Smoothly moves the servo to target_angle at a controlled speed.
+ * @param  target_angle: Destination angle (0 to 180 degrees)
+ * @param  speed_ms: Delay in milliseconds per 1-degree step (lower = faster, 0 = instant)
+ */
+void Servo_Move(int target_angle, uint32_t speed_ms)
+{
+  if (target_angle < 0)
+  {
+    target_angle = 0;
+  }
+  if (target_angle > 180)
+  {
+    target_angle = 180;
+  }
+
+  if (speed_ms == 0)
+  {
+    Servo_SetAngle(target_angle);
+    return;
+  }
+
+  while (current_angle != target_angle)
+  {
+    if (current_angle < target_angle)
     {
-        angle = 0;
+      current_angle++;
+    }
+    else
+    {
+      current_angle--;
     }
 
-    if (angle > 180)
-    {
-        angle = 180;
-    }
-
-    uint32_t pulse = 1000 + ((angle * 1000) / 180);
-
-    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
+    Servo_SetAngle(current_angle);
+    HAL_Delay(speed_ms);
+  }
 }
 /* USER CODE END 0 */
 
@@ -86,7 +124,6 @@ void Servo_SetAngle(int angle)
   */
 int main(void)
 {
-
   /* USER CODE BEGIN 1 */
 
   /* USER CODE END 1 */
@@ -112,6 +149,8 @@ int main(void)
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
   Servo_Init();
+  Servo_SetAngle(0);
+  HAL_Delay(500);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -121,14 +160,17 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  Servo_SetAngle(0);
-	  HAL_Delay(1000);
+    /* Fast sweep to 90 degrees (5 ms per degree) */
+    Servo_Move(90, 5);
+    HAL_Delay(1000);
 
-	  Servo_SetAngle(90);
-	  HAL_Delay(1000);
+    /* Slow sweep to 180 degrees (20 ms per degree) */
+    Servo_Move(180, 20);
+    HAL_Delay(1000);
 
-	  Servo_SetAngle(180);
-	  HAL_Delay(1000);
+    /* Medium sweep back to 0 degrees (10 ms per degree) */
+    Servo_Move(0, 10);
+    HAL_Delay(1000);
   }
   /* USER CODE END 3 */
 }
@@ -181,7 +223,6 @@ void SystemClock_Config(void)
   */
 static void MX_TIM3_Init(void)
 {
-
   /* USER CODE BEGIN TIM3_Init 0 */
 
   /* USER CODE END TIM3_Init 0 */
@@ -229,8 +270,8 @@ static void MX_TIM3_Init(void)
   /* USER CODE BEGIN TIM3_Init 2 */
 
   /* USER CODE END TIM3_Init 2 */
-  HAL_TIM_MspPostInit(&htim3);
 
+  HAL_TIM_MspPostInit(&htim3);
 }
 
 /**
@@ -263,26 +304,17 @@ static void MX_GPIO_Init(void)
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
-  /* User can add his own implementation to report the HAL error return state */
   __disable_irq();
   while (1)
   {
   }
   /* USER CODE END Error_Handler_Debug */
 }
+
 #ifdef USE_FULL_ASSERT
-/**
-  * @brief  Reports the name of the source file and the source line number
-  *         where the assert_param error has occurred.
-  * @param  file: pointer to the source file name
-  * @param  line: assert_param error line source number
-  * @retval None
-  */
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
-  /* User can add his own implementation to report the file name and line number,
-     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
