@@ -97,7 +97,9 @@ int main(void)
   MX_CAN1_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+	//CAN filters decide which incoming CAN messages are accepted into the receive FIFO
   CAN_Filter_Config();
+	//enables CAN-related interrupt notifications
   if(HAL_CAN_ActivateNotification(&hcan1, CAN_IT_TX_MAILBOX_EMPTY | CAN_IT_RX_FIFO0_MSG_PENDING | CAN_IT_BUSOFF) != HAL_OK )
   {
 	  Error_Handler();
@@ -267,7 +269,7 @@ void CAN1_Tx(void)
     TxHeader.StdId = 0x650;
     TxHeader.IDE = CAN_ID_STD;
     TxHeader.RTR = CAN_RTR_DATA;
-
+     //places the message in the mailbox
     if(HAL_CAN_AddTxMessage(&hcan1, &TxHeader, our_message, &TxMailbox) != HAL_OK)
     {
         Error_Handler();
@@ -281,7 +283,7 @@ void CAN1_Rx(void)
 
     uint8_t rcvd_msg[5];
     char msg[50];
-
+    //returns the number of pending messages
     while(!HAL_CAN_GetRxFifoFillLevel(&hcan1, CAN_RX_FIFO0));
 
     if(HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &RxHeader, rcvd_msg) != HAL_OK)
@@ -315,24 +317,28 @@ void CAN_Filter_Config(void)
 		Error_Handler();
 	}
 }
+//HAL calls this callback when transmission through mailbox 0 completes
 void HAL_CAN_TxMailbox0CompleteCallback(CAN_HandleTypeDef *hcan)
 {
 	char msg[50];
 	sprintf(msg, "Message Transmitted:M0\r\n");
 	HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
 }
+//HAL calls this callback when transmission through mailbox 1 completes
 void HAL_CAN_TxMailbox1CompleteCallback(CAN_HandleTypeDef *hcan)
 {
 	char msg[50];
 	sprintf(msg, "Message Transmitted:M1\r\n");
 	HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
 }
+//HAL calls this callback when transmission through mailbox 2 completes
 void HAL_CAN_TxMailbox2CompleteCallback(CAN_HandleTypeDef *hcan)
 {
 	char msg[50];
 	sprintf(msg, "Message Transmitted:M2\r\n");
 	HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
 }
+//HAL calls this function when a new CAN message arrives in FIFO0 and the corresponding notification is enabled.
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
     CAN_RxHeaderTypeDef RxHeader;
@@ -349,6 +355,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
 }
+//HAL calls this callback when a CAN error notification occurs
 void HAL_CAN_ErrorCallback(CAN_HandleTypeDef *hcan)
 {
 	char msg[50];
