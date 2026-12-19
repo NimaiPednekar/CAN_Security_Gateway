@@ -160,15 +160,15 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* Fast sweep to 90 degrees (5 ms per degree) */
+    //Fast sweep to 90 degrees (5 ms per degree) 
     Servo_Move(90, 5);
     HAL_Delay(1000);
 
-    /* Slow sweep to 180 degrees (20 ms per degree) */
+    // Slow sweep to 180 degrees (20 ms per degree) 
     Servo_Move(180, 20);
     HAL_Delay(1000);
 
-    /* Medium sweep back to 0 degrees (10 ms per degree) */
+    // Medium sweep back to 0 degrees (10 ms per degree) 
     Servo_Move(0, 10);
     HAL_Delay(1000);
   }
