@@ -24,3 +24,9 @@ Middlewares/
 .DS_Store
 Thumbs.db
 *~
+
+# STM32CubeIDE / CubeMX local & scratch files
+.mxproject
+mx.scratch
+.settings/
+*.launch
