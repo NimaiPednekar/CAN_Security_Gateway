@@ -1,5 +1,26 @@
-
 *.exe
 *.out
 *.o
 .vscode/
+
+# Build Output & Binaries
+Debug/
+Release/
+build/
+*.d
+*.su
+*.cyclo
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+
+# Generated Libraries (Regenerated via .ioc in CubeMX/CubeIDE)
+Drivers/
+Middlewares/
+
+# OS & Editor Junk
+.DS_Store
+Thumbs.db
+*~
