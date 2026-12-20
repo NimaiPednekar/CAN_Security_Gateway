@@ -1,0 +1,10 @@
+16:24:53 **** Incremental Build of configuration Debug for project TaskCreation ****
+make -j8 all 
+arm-none-eabi-size  TaskCreation.elf 
+   text	   data	    bss	    dec	    hex	filename
+  17052	     16	   8200	  25268	   62b4	TaskCreation.elf
+Finished building: default.size.stdout
+ 
+
+16:24:53 Build Finished. 0 errors, 0 warnings. (took 147ms)
+

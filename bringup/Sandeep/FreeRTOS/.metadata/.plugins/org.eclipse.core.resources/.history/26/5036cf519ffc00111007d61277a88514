@@ -1,0 +1,15 @@
+/*
+ * adc.c
+ *
+ *  Created on: Dec 20, 2026
+ *      Author: desd
+ */
+
+#include "stm32f1xx.h"
+
+
+void adc_init(void)
+{
+	RCC->AHBENR  = (1U << 0);
+	RCC->APB2ENR = (1U << 0);
+}

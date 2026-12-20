@@ -1,0 +1,47 @@
+/*
+ * exti.c
+ *
+ *  Created on: Dec 21, 2026
+ *      Author: desd
+ */
+
+#include "stm32f1xx.h"
+
+void p0_interrupt_init(void)
+{
+    __disable_irq();
+
+    // 1. Enable GPIOA clock (Bit 2) and AFIO clock (Bit 0) on APB2
+    RCC->APB2ENR |= (1U << 2) | (1U << 0);
+
+    // 2. Configure PA0 as Input with Pull-Up / Pull-Down
+    //    MODE0[1:0] = 00 (Input), CNF0[1:0] = 10 (Input with pull-up/pull-down) -> 0x8
+    GPIOA->CRL &= ~(0xFU << 0);
+    GPIOA->CRL |=  (0x8U << 0);
+    GPIOA->ODR |=  (1U << 0);      // 1 = Pull-up enabled (use &= ~(1U << 0) for Pull-down)
+
+    // 3. Map PA0 to EXTI0 line (AFIO->EXTICR[0] bits [3:0] = 0000 for Port A)
+    AFIO->EXTICR[0] &= ~(0xFU << 0);
+
+    // 4. Unmask EXTI0 and select trigger edge
+    EXTI->IMR  |= (1U << 0);        // Unmask interrupt request from Line 0
+    EXTI->FTSR |= (1U << 0);        // Falling-edge trigger (good for active-low button)
+    // EXTI->RTSR |= (1U << 0);     // Optional: Rising-edge trigger
+
+    // 5. Enable EXTI0 interrupt in NVIC
+    NVIC_EnableIRQ(EXTI0_IRQn);
+
+    __enable_irq();
+}
+
+// Interrupt Service Routine (name must match startup_stm32f103xb.s)
+void EXTI0_IRQHandler(void)
+{
+    if (EXTI->PR & (1U << 0))       // Check if EXTI0 pending flag is set
+    {
+        EXTI->PR = (1U << 0);       // Clear pending flag by writing '1' to it
+
+        // Your interrupt handling code here
+    }
+}
+

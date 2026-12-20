@@ -1,0 +1,17 @@
+21:29:29 **** Incremental Build of configuration Debug for project 17_WorkingwithQueueSets ****
+make -j8 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m3 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F103xB -c -I../Core/Inc -I../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -I../Drivers/STM32F1xx_HAL_Driver/Inc -I../Drivers/CMSIS/Device/ST/STM32F1xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM3 -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfloat-abi=soft -mthumb -o "Core/Src/main.o"
+arm-none-eabi-gcc -o "17_WorkingwithQueueSets.elf" @"objects.list"   -mcpu=cortex-m3 -T"/home/desd/Desktop/FreeRTOS/17_WorkingwithQueueSets/STM32F103RBTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="17_WorkingwithQueueSets.map" -Wl,--gc-sections -static --specs=nano.specs -mfloat-abi=soft -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: 17_WorkingwithQueueSets.elf
+ 
+arm-none-eabi-size  17_WorkingwithQueueSets.elf 
+arm-none-eabi-objdump -h -S 17_WorkingwithQueueSets.elf  > "17_WorkingwithQueueSets.list"
+   text	   data	    bss	    dec	    hex	filename
+  22520	    108	  13660	  36288	   8dc0	17_WorkingwithQueueSets.elf
+Finished building: default.size.stdout
+ 
+Finished building: 17_WorkingwithQueueSets.list
+ 
+
+21:29:30 Build Finished. 0 errors, 0 warnings. (took 957ms)
+

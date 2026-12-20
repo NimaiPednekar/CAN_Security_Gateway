@@ -1,0 +1,47 @@
+/*
+ * exti.c
+ *
+ *  Created on: Dec 21, 2026
+ *      Author: desd
+ */
+
+#include "stm32f1xx.h"
+
+void p0_interrupt_init(void)
+{
+    __disable_irq();
+
+
+    RCC->APB2ENR |= (1U << 2) | (1U << 0);
+
+
+    GPIOA->CRL &= ~(0xFU << 0);
+    GPIOA->CRL |=  (0x8U << 0);
+    GPIOA->ODR |=  (1U << 0);
+
+
+    AFIO->EXTICR[0] &= ~(0xFU << 0);
+
+
+    EXTI->IMR  |= (1U << 0);
+    EXTI->FTSR |= (1U << 0);
+    // EXTI->RTSR |= (1U << 0);
+
+    NVIC_SetPriority(EXTI15_10_IRQn, 6);
+
+    NVIC_EnableIRQ(EXTI0_IRQn);
+
+    __enable_irq();
+}
+
+
+void EXTI0_IRQHandler(void)
+{
+    if (EXTI->PR & (1U << 0))
+    {
+        EXTI->PR = (1U << 0);
+
+        // Your interrupt handling code here
+    }
+}
+

@@ -1,0 +1,16 @@
+connections/org.eclipse.remote.serial.core.connectionType/FreeRTOS/serial.baudRate=11
+connections/org.eclipse.remote.serial.core.connectionType/FreeRTOS/serial.byteSize=3
+connections/org.eclipse.remote.serial.core.connectionType/FreeRTOS/serial.parity=0
+connections/org.eclipse.remote.serial.core.connectionType/FreeRTOS/serial.portName=/dev/ttyACM0
+connections/org.eclipse.remote.serial.core.connectionType/FreeRTOS/serial.stopBits=0
+connections/org.eclipse.remote.serial.core.connectionType/RTOS/serial.baudRate=11
+connections/org.eclipse.remote.serial.core.connectionType/RTOS/serial.byteSize=3
+connections/org.eclipse.remote.serial.core.connectionType/RTOS/serial.parity=0
+connections/org.eclipse.remote.serial.core.connectionType/RTOS/serial.portName=/dev/ttyACM1
+connections/org.eclipse.remote.serial.core.connectionType/RTOS/serial.stopBits=0
+connections/org.eclipse.remote.serial.core.connectionType/RTOS1/serial.baudRate=11
+connections/org.eclipse.remote.serial.core.connectionType/RTOS1/serial.byteSize=3
+connections/org.eclipse.remote.serial.core.connectionType/RTOS1/serial.parity=0
+connections/org.eclipse.remote.serial.core.connectionType/RTOS1/serial.portName=/dev/ttyACM1
+connections/org.eclipse.remote.serial.core.connectionType/RTOS1/serial.stopBits=0
+eclipse.preferences.version=1

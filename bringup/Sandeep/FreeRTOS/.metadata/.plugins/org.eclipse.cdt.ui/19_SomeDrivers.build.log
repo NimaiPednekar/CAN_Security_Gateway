@@ -1,0 +1,10 @@
+00:47:16 **** Incremental Build of configuration Debug for project 19_SomeDrivers ****
+make -j8 all 
+arm-none-eabi-size  19_SomeDrivers.elf 
+   text	   data	    bss	    dec	    hex	filename
+   7964	     12	   2884	  10860	   2a6c	19_SomeDrivers.elf
+Finished building: default.size.stdout
+ 
+
+00:47:16 Build Finished. 0 errors, 0 warnings. (took 150ms)
+

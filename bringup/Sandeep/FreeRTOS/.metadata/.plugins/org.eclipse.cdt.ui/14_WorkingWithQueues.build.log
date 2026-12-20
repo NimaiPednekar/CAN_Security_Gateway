@@ -1,0 +1,10 @@
+19:51:27 **** Incremental Build of configuration Debug for project 14_WorkingWithQueues ****
+make -j8 all 
+arm-none-eabi-size  14_WorkingWithQueues.elf 
+   text	   data	    bss	    dec	    hex	filename
+  21796	    108	   8540	  30444	   76ec	14_WorkingWithQueues.elf
+Finished building: default.size.stdout
+ 
+
+19:51:27 Build Finished. 0 errors, 0 warnings. (took 297ms)
+

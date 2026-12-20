@@ -1,0 +1,10 @@
+01:09:47 **** Incremental Build of configuration Debug for project 21_Countingsemaphore ****
+make -j8 all 
+arm-none-eabi-size  21_Countingsemaphore.elf 
+   text	   data	    bss	    dec	    hex	filename
+  22968	    108	   8540	  31616	   7b80	21_Countingsemaphore.elf
+Finished building: default.size.stdout
+ 
+
+01:09:47 Build Finished. 0 errors, 0 warnings. (took 322ms)
+

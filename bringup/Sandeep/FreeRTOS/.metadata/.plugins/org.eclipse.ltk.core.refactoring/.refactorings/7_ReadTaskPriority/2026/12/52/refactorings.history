@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Rename resource &apos;7_ReadTaskPriority/3_TaskParameters.ioc&apos; to &apos;7_ReadTaskPriority.ioc&apos;" description="Rename resource &apos;3_TaskParameters.ioc&apos;" flags="7" id="org.eclipse.ltk.core.refactoring.rename.resource" input="3_TaskParameters.ioc" name="7_ReadTaskPriority.ioc" stamp="1797767730127" updateReferences="true"/>
+</session>

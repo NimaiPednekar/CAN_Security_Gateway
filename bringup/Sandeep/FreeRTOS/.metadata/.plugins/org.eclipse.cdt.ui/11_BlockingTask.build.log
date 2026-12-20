@@ -1,0 +1,10 @@
+18:23:26 **** Incremental Build of configuration Debug for project 11_BlockingTask ****
+make -j8 all 
+arm-none-eabi-size  11_BlockingTask.elf 
+   text	   data	    bss	    dec	    hex	filename
+  17552	     16	   8216	  25784	   64b8	11_BlockingTask.elf
+Finished building: default.size.stdout
+ 
+
+18:23:26 Build Finished. 0 errors, 0 warnings. (took 301ms)
+

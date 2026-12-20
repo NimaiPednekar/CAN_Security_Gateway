@@ -1,0 +1,10 @@
+17:34:38 **** Incremental Build of configuration Debug for project 7_ReadTaskPriority ****
+make -j8 all 
+arm-none-eabi-size  7_ReadTaskPriority.elf 
+   text	   data	    bss	    dec	    hex	filename
+  17460	     32	   8192	  25684	   6454	7_ReadTaskPriority.elf
+Finished building: default.size.stdout
+ 
+
+17:34:38 Build Finished. 0 errors, 0 warnings. (took 348ms)
+
