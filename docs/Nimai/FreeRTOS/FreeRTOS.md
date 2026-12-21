@@ -114,3 +114,31 @@ save execution state of thread 2 -> restore execution state of thread 2 -> switc
 
 - CMSIS-RTOS functions use structures as inputs.
 - CMSIS-RTOS task creation functions stack size argument is in bytes while FreeRTOS takes words (4 bytes) as argument.
+
+## FreeRTOS Heap Memory Management
+
+### heap1.c 
+- Implements basic pvPortMalloc()
+- Does not implement pvPortFree()
+- Always deterministic
+- Cannot fragment memory \
+![Diagram](images/heap1.png)
+
+### heap2.c 
+- For backward compatibility.
+- Not recommended for new designs.
+
+### heap3.c 
+- Uses standard malloc() and free().
+- Temporarily suspends the scheduler.
+
+### heap4.c 
+- Uses first fit algorithm to allocate RAM.
+- Combines adjacent free blocks of memory into single larger block.
+- Not deterministic.
+- Faster. \
+![Diagram](images/heap4.png)
+
+### heap5.c 
+- Allocates from multiple memory spaces.
+- Used when RAM is not contiguous in memory map.
