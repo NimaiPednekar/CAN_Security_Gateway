@@ -6,7 +6,7 @@ A "REAL TIME SYSTEM" is a system which must give the correct response within a f
  
 eg. in a car airbag, the airbag has to open within a few milliseconds of the crash. Opening after one second is of no use.
  
-### Types
+### Types:
  
 | Type | If deadline is missed | Examples |
 |---|---|---|
