@@ -1,0 +1,10 @@
+01:36:34 **** Incremental Build of configuration Debug for project 43_CMSIS_RTOS_OSSemaphore ****
+make -j12 all 
+arm-none-eabi-size  43_CMSIS_RTOS_OSSemaphore.elf 
+   text	   data	    bss	    dec	    hex	filename
+  26244	    108	  20860	  47212	   b86c	43_CMSIS_RTOS_OSSemaphore.elf
+Finished building: default.size.stdout
+ 
+
+01:36:35 Build Finished. 0 errors, 0 warnings. (took 943ms)
+

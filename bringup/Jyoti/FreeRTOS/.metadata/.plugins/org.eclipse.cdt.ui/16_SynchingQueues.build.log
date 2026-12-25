@@ -1,0 +1,10 @@
+08:35:01 **** Incremental Build of configuration Debug for project 16_SynchingQueues ****
+make -j12 all 
+arm-none-eabi-size  16_SynchingQueues.elf 
+   text	   data	    bss	    dec	    hex	filename
+  24352	    108	  20828	  45288	   b0e8	16_SynchingQueues.elf
+Finished building: default.size.stdout
+ 
+
+08:35:02 Build Finished. 0 errors, 0 warnings. (took 823ms)
+

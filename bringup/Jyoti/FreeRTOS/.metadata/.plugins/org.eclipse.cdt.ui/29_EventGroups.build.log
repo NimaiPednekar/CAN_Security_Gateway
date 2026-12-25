@@ -1,0 +1,10 @@
+08:59:20 **** Incremental Build of configuration Debug for project 29_EventGroups ****
+make -j12 all 
+arm-none-eabi-size  29_EventGroups.elf 
+   text	   data	    bss	    dec	    hex	filename
+  25524	    108	  20820	  46452	   b574	29_EventGroups.elf
+Finished building: default.size.stdout
+ 
+
+08:59:22 Build Finished. 0 errors, 0 warnings. (took 1s.755ms)
+

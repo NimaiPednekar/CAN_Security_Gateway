@@ -1,0 +1,22 @@
+09:39:16 **** Incremental Build of configuration Debug for project 31_SynchingTaskWithEventGroups ****
+make -j12 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F407xx -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/main.o"
+../Core/Src/main.c: In function 'main':
+../Core/Src/main.c:34:3: warning: implicit declaration of function 'USART2_UART_TX_Init'; did you mean 'MX_USART2_UART_TX_Init'? [-Wimplicit-function-declaration]
+   34 |   USART2_UART_TX_Init();
+      |   ^~~~~~~~~~~~~~~~~~~
+      |   MX_USART2_UART_TX_Init
+arm-none-eabi-gcc -o "31_SynchingTaskWithEventGroups.elf" @"objects.list"   -mcpu=cortex-m4 -T"C:\Users\prath\OneDrive\Desktop\CDAC_PROJECT\FreeRTOS\31_SynchingTaskWithEventGroups\STM32F407VGTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="31_SynchingTaskWithEventGroups.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: 31_SynchingTaskWithEventGroups.elf
+ 
+arm-none-eabi-size  31_SynchingTaskWithEventGroups.elf 
+arm-none-eabi-objdump -h -S 31_SynchingTaskWithEventGroups.elf  > "31_SynchingTaskWithEventGroups.list"
+   text	   data	    bss	    dec	    hex	filename
+  25136	    112	  20816	  46064	   b3f0	31_SynchingTaskWithEventGroups.elf
+Finished building: default.size.stdout
+ 
+Finished building: 31_SynchingTaskWithEventGroups.list
+ 
+
+09:39:18 Build Finished. 0 errors, 1 warnings. (took 2s.452ms)
+

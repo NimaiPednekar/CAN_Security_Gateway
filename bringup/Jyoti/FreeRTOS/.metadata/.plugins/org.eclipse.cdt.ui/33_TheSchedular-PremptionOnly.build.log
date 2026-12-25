@@ -1,0 +1,17 @@
+16:11:56 **** Incremental Build of configuration Debug for project 33_TheSchedular-PremptionOnly ****
+make -j12 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F407xx -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/main.o"
+arm-none-eabi-gcc -o "33_TheSchedular-PremptionOnly.elf" @"objects.list"   -mcpu=cortex-m4 -T"C:\Users\prath\OneDrive\Desktop\CDAC_PROJECT\FreeRTOS\33_TheSchedular-PremptionOnly\STM32F407VGTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="33_TheSchedular-PremptionOnly.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: 33_TheSchedular-PremptionOnly.elf
+ 
+arm-none-eabi-size  33_TheSchedular-PremptionOnly.elf 
+arm-none-eabi-objdump -h -S 33_TheSchedular-PremptionOnly.elf  > "33_TheSchedular-PremptionOnly.list"
+   text	   data	    bss	    dec	    hex	filename
+  10528	     16	  18320	  28864	   70c0	33_TheSchedular-PremptionOnly.elf
+Finished building: default.size.stdout
+ 
+Finished building: 33_TheSchedular-PremptionOnly.list
+ 
+
+16:11:59 Build Finished. 0 errors, 0 warnings. (took 2s.354ms)
+

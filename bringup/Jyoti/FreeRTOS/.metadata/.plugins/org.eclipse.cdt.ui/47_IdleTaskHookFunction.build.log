@@ -1,0 +1,17 @@
+17:01:08 **** Build of configuration Debug for project 47_IdleTaskHookFunction ****
+make -j12 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F407xx -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/main.o"
+arm-none-eabi-gcc -o "47_IdleTaskHookFunction.elf" @"objects.list"   -mcpu=cortex-m4 -T"C:\Users\prath\OneDrive\Desktop\CDAC_PROJECT\FreeRTOS\47_IdleTaskHookFunction\STM32F407VGTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="47_IdleTaskHookFunction.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: 47_IdleTaskHookFunction.elf
+ 
+arm-none-eabi-size  47_IdleTaskHookFunction.elf 
+arm-none-eabi-objdump -h -S 47_IdleTaskHookFunction.elf  > "47_IdleTaskHookFunction.list"
+   text	   data	    bss	    dec	    hex	filename
+  19712	     16	  20480	  40208	   9d10	47_IdleTaskHookFunction.elf
+Finished building: default.size.stdout
+ 
+Finished building: 47_IdleTaskHookFunction.list
+ 
+
+17:01:10 Build Finished. 0 errors, 0 warnings. (took 2s.469ms)
+

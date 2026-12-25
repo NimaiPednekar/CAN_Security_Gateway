@@ -1,0 +1,17 @@
+01:29:42 **** Incremental Build of configuration Debug for project 42_CMSIS_RTOS_OSMutex ****
+make -j12 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F407xx -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/main.o"
+arm-none-eabi-gcc -o "42_CMSIS_RTOS_OSMutex.elf" @"objects.list"   -mcpu=cortex-m4 -T"C:\Users\prath\OneDrive\Desktop\CDAC_PROJECT\FreeRTOS\42_CMSIS_RTOS_OSMutex\STM32F407VGTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="42_CMSIS_RTOS_OSMutex.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: 42_CMSIS_RTOS_OSMutex.elf
+ 
+arm-none-eabi-size  42_CMSIS_RTOS_OSMutex.elf 
+arm-none-eabi-objdump -h -S 42_CMSIS_RTOS_OSMutex.elf  > "42_CMSIS_RTOS_OSMutex.list"
+   text	   data	    bss	    dec	    hex	filename
+  26524	    108	  20876	  47508	   b994	42_CMSIS_RTOS_OSMutex.elf
+Finished building: default.size.stdout
+ 
+Finished building: 42_CMSIS_RTOS_OSMutex.list
+ 
+
+01:29:45 Build Finished. 0 errors, 0 warnings. (took 2s.498ms)
+

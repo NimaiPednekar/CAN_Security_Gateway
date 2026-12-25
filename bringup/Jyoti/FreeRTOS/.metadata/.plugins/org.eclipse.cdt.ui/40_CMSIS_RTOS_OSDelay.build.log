@@ -1,0 +1,17 @@
+01:03:06 **** Incremental Build of configuration Debug for project 40_CMSIS_RTOS_OSDelay ****
+make -j12 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F407xx -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/main.o"
+arm-none-eabi-gcc -o "40_CMSIS_RTOS_OSDelay.elf" @"objects.list"   -mcpu=cortex-m4 -T"C:\Users\prath\OneDrive\Desktop\CDAC_PROJECT\FreeRTOS\40_CMSIS_RTOS_OSDelay\STM32F407VGTX_FLASH.ld" --specs=nosys.specs -Wl,-Map="40_CMSIS_RTOS_OSDelay.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+Finished building target: 40_CMSIS_RTOS_OSDelay.elf
+ 
+arm-none-eabi-size  40_CMSIS_RTOS_OSDelay.elf 
+arm-none-eabi-objdump -h -S 40_CMSIS_RTOS_OSDelay.elf  > "40_CMSIS_RTOS_OSDelay.list"
+   text	   data	    bss	    dec	    hex	filename
+  20732	     16	  20520	  41268	   a134	40_CMSIS_RTOS_OSDelay.elf
+Finished building: default.size.stdout
+ 
+Finished building: 40_CMSIS_RTOS_OSDelay.list
+ 
+
+01:03:09 Build Finished. 0 errors, 0 warnings. (took 2s.357ms)
+
