@@ -1,4 +1,4 @@
-#include "aes128.h"
+#include "../inc/aes128.h"
 
 // S-Box 
 static const uint8_t sbox[256] = {
@@ -26,14 +26,14 @@ static const uint8_t rcon[11] = {
 };
 
 // Helper Functions
-static void add_round_key(uint8_t state[16], const uint8_t rk[16]){
-    for(int i = 0; i < 16; i++){
+static void add_round_key(uint8_t state[AES128_BLOCK_SIZE], const uint8_t rk[AES128_BLOCK_SIZE]){
+    for(int i = 0; i < AES128_BLOCK_SIZE; i++){
         state[i] ^= rk[i];
     }
 }
 
-static void sub_bytes(uint8_t state[16]){
-    for(int i = 0; i < 16; i++){
+static void sub_bytes(uint8_t state[AES128_BLOCK_SIZE]){
+    for(int i = 0; i < AES128_BLOCK_SIZE; i++){
         state[i] = sbox[state[i]];
     }
 }
@@ -46,7 +46,7 @@ static uint8_t xtime(uint8_t x){
     return ((x << 1) ^ ((x & 0x80 ? 0x1b : 0x00)));
 }
 
-static void shift_rows(uint8_t state[16]){
+static void shift_rows(uint8_t state[AES128_BLOCK_SIZE]){
 
     // Structure of state
     // s0 s4 s8  s12
@@ -82,7 +82,7 @@ static void shift_rows(uint8_t state[16]){
     
 }
 
-static void mix_column(uint8_t state[16]){
+static void mix_column(uint8_t state[AES128_BLOCK_SIZE]){
 
     // Computation
     // 02 03 01 01|   |s0 s4 s8  s12
@@ -110,18 +110,31 @@ static void mix_column(uint8_t state[16]){
 
 }
 
-void aes128_init(uint8_t rk[176], const uint8_t key[16]){
+static void secure_zero(void *buf, size_t len){
 
+    volatile uint8_t *p = (volatile uint8_t *)buf;
+    while(len-- > 0U){
+        *p++ = 0U;
+    }
+}
+
+void aes128_init(aes128_ctx_t *ctx, const uint8_t key[AES128_KEY_SIZE]){
+
+    if(ctx == NULL || key == NULL){
+        return;
+    }
+
+    uint8_t *rk = ctx->round_keys;
     uint8_t temp[4];
-    uint8_t bytes_generated = 16;
+    uint8_t bytes_generated = AES128_KEY_SIZE;
     uint8_t rcon_id = 1; // Set as 1 as the array is 0 indexed but the calculations use normal indexing.
 
     // Setting Round Key 0 which is the input key itself - Master Key
-    for(int i = 0; i < 16; i++){
+    for(int i = 0; i < AES128_KEY_SIZE; i++){
         rk[i] = key[i];
     }
 
-    while(bytes_generated < 176){
+    while(bytes_generated < AES128_ROUND_KEYS_SIZE){
 
         // Grab the previous 4 bytes.
         for(int i = 0; i < 4; i++){
@@ -129,7 +142,7 @@ void aes128_init(uint8_t rk[176], const uint8_t key[16]){
         }
 
         // Apply g() at the start of every 16 bytes in the round key array
-        if((bytes_generated % 16) == 0){
+        if((bytes_generated % AES128_KEY_SIZE) == 0){
 
             // 1. Rotate Word
             uint8_t last_byte = temp[0];
@@ -157,11 +170,16 @@ void aes128_init(uint8_t rk[176], const uint8_t key[16]){
     }
 }
 
-void aes128_encrypt(const uint8_t rk[176], const uint8_t in[16], uint8_t out[16]){
+void aes128_encrypt(const aes128_ctx_t *ctx, const uint8_t in[AES128_BLOCK_SIZE], uint8_t out[AES128_BLOCK_SIZE]){
 
-    uint8_t state[16];
+    if(ctx == NULL || in == NULL || out == NULL){
+        return;
+    }
+    
+    const uint8_t *rk = ctx->round_keys;
+    uint8_t state[AES128_BLOCK_SIZE];
 
-    for(int i = 0; i < 16; i++){
+    for(int i = 0; i < AES128_BLOCK_SIZE; i++){
         state[i] = in[i];
     }
 
@@ -173,7 +191,7 @@ void aes128_encrypt(const uint8_t rk[176], const uint8_t in[16], uint8_t out[16]
         sub_bytes(state);
         shift_rows(state);
         mix_column(state);
-        add_round_key(state, &rk[i*16]);
+        add_round_key(state, &rk[i*AES128_BLOCK_SIZE]);
     }
     
     // Last Round, skips mix column
@@ -181,11 +199,17 @@ void aes128_encrypt(const uint8_t rk[176], const uint8_t in[16], uint8_t out[16]
     shift_rows(state);
     add_round_key(state, &rk[160]);
 
-    for(int i = 0; i < 16; i++){
+    for(int i = 0; i < AES128_BLOCK_SIZE; i++){
         out[i] = state[i];
     }
 }
 
-
+void aes128_clear(aes128_ctx_t *ctx)
+{
+    if (ctx != NULL)
+    {
+        secure_zero(ctx, sizeof(*ctx));
+    }
+}
 
 
