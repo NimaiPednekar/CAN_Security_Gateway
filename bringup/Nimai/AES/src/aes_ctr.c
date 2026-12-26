@@ -45,7 +45,7 @@ int aes_ctr_encrypt(const aes_ctr_ctx_t *ctx, const uint8_t iv[AES128_BLOCK_SIZE
 
         aes128_encrypt(&ctx->aes, counter, keystream); // Encrypt the counter, not the plaintext
 
-        for(int i = 0; i < chunk; i++){
+        for(int i = 0U; i < chunk; i++){
             out[offset + i] = in[offset + i] ^ keystream[i]; // XOR's the generated keydtream with the input 
                                                              // chunk bytes of input starting at offset with first 
                                                              // chunk bytes of keystream

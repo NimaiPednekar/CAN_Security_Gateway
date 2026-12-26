@@ -39,7 +39,11 @@ static void build_auth_data(uint32_t can_id,
     store_be64(&out[8], full_fv);
 }
 
-static int reconstruct_fv(uint64_t stored_fv, uint8_t rx_trunc_fv, uint64_t *candidate_fv){
+secoc_status_t secoc_reconstruct_fv(uint64_t stored_fv, uint8_t rx_trunc_fv, uint64_t *candidate_fv_out){
+
+    if(candidate_fv_out == NULL){
+        return SECOC_ERR_PARAM;
+    }
 
     uint64_t upper = stored_fv & ~0xFFULL;
     uint8_t stored_trunc = (uint8_t)(stored_fv & 0xFFULL);
@@ -51,8 +55,8 @@ static int reconstruct_fv(uint64_t stored_fv, uint8_t rx_trunc_fv, uint64_t *can
         upper += 0x100ULL;
     }
 
-    *candidate_fv = upper | (uint64_t)rx_trunc_fv;
-    return 1;
+    *candidate_fv_out = upper | (uint64_t)rx_trunc_fv;
+    return SECOC_OK;
 }
 
 secoc_status_t secoc_init(secoc_ctx_t *ctx,
@@ -113,7 +117,7 @@ secoc_status_t secoc_verify(secoc_ctx_t *ctx,
     uint8_t rx_trunc_fv = secured_frame[SECOC_FV_OFFSET];
     uint64_t candidate_fv = 0ULL;
 
-    if(!reconstruct_fv(ctx->fv, rx_trunc_fv, &candidate_fv)){
+    if(secoc_reconstruct_fv(ctx->fv, rx_trunc_fv, &candidate_fv) != SECOC_OK){
         return SECOC_ERR_FV_OVERFLOW;
     }
 

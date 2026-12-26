@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUTOSAR SecOC + CINNAMON Interactive Flow</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #162032;
+    --inset: #0d1424;
+    --border: #263449;
+    --border-hi: #3b4f6e;
+    --text: #f1f5f9;
+    --dim: #94a3b8;
+    --muted: #64748b;
+
+    /* Color-coded field palette */
+    --pay: #3b82f6;        /* blue: Payload */
+    --pay-bg: rgba(59, 130, 246, 0.15);
+    --mac: #f59e0b;        /* amber: Trunc_MAC */
+    --mac-bg: rgba(245, 158, 11, 0.15);
+    --fv: #2dd4bf;         /* teal/cyan: Trunc_FV (always plaintext) */
+    --fv-bg: rgba(45, 212, 191, 0.15);
+    --enc: #a78bfa;        /* purple/violet: Encrypted / T0 / Keystream S0 */
+    --enc-bg: rgba(167, 139, 250, 0.15);
+    --ok: #34d399;         /* emerald: Valid / Match / Committed */
+    --ok-bg: rgba(52, 211, 153, 0.15);
+    --err: #fb7185;        /* rose: Tamper / Mismatch / Rejected */
+    --err-bg: rgba(251, 113, 133, 0.16);
+
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --r: 12px;
+    --rs: 7px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 18px 16px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .header p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  select#scenarioSelect {
+    min-width: 320px;
+    max-width: 100%;
+    font-weight: 600;
+    background: var(--surface-2);
+    border: 1px solid var(--border-hi);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: var(--rs);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  select#scenarioSelect:focus, button:focus-visible, select#speedSelect:focus {
+    outline: 2px solid var(--fv);
+    outline-offset: 2px;
+  }
+
+  /* Controls Bar */
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 10px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ctrl-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  button, select#speedSelect {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  button:hover, select#speedSelect:hover {
+    border-color: var(--border-hi);
+    background: #1e2c45;
+  }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: rgba(45, 212, 191, 0.18);
+    border-color: rgba(45, 212, 191, 0.65);
+    color: #ccfbf1;
+    font-weight: 600;
+    min-width: 92px;
+  }
+  button.primary:hover { background: rgba(45, 212, 191, 0.28); }
+  .speed-lbl { font-size: 12px; color: var(--dim); margin-left: 4px; }
+  .kbd-hint { font-size: 11px; color: var(--muted); }
+  .kbd-hint kbd {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border-hi);
+    background: var(--inset);
+    color: var(--dim);
+  }
+
+  /* 6-Step Timeline Stepper */
+  .stepper-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--inset);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 16.66%;
+    background: linear-gradient(90deg, var(--pay), var(--enc), var(--fv));
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .step-pill {
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 7px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--dim);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .step-pill:hover { border-color: var(--border-hi); color: var(--text); }
+  .step-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1px solid var(--border-hi);
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .step-pill.done {
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #cbd5e1;
+  }
+  .step-pill.done .step-num {
+    background: var(--ok-bg);
+    border-color: var(--ok);
+    color: var(--ok);
+  }
+  .step-pill.active {
+    background: rgba(45, 212, 191, 0.14);
+    border-color: var(--fv);
+    color: var(--text);
+    box-shadow: 0 0 14px rgba(45, 212, 191, 0.18);
+  }
+  .step-pill.active .step-num {
+    background: var(--fv);
+    border-color: var(--fv);
+    color: #0b1120;
+  }
+  .step-pill.active.err {
+    background: var(--err-bg);
+    border-color: var(--err);
+    box-shadow: 0 0 14px rgba(251, 113, 133, 0.22);
+  }
+  .step-pill.active.err .step-num {
+    background: var(--err);
+    border-color: var(--err);
+    color: #0b1120;
+  }
+
+  /* Narration Banner */
+  .banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--fv);
+    border-radius: var(--r);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    transition: border-color 0.25s ease;
+  }
+  .banner.ok { border-left-color: var(--ok); }
+  .banner.err { border-left-color: var(--err); }
+  .banner-title { font-size: 14.5px; font-weight: 700; margin-bottom: 2px; }
+  .banner-desc { font-size: 13px; color: #cbd5e1; max-width: 900px; }
+  .fn-badge {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--fv);
+    background: var(--inset);
+    border: 1px solid var(--border-hi);
+    border-radius: 6px;
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+  .fn-badge.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+  .fn-badge.err { color: var(--err); border-color: var(--err); background: var(--err-bg); }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 0 4px;
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .leg { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* 3-Column Pipeline Stage */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(260px, 0.88fr) minmax(0, 1.06fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .card.active-glow {
+    border-color: rgba(45, 212, 191, 0.65);
+    box-shadow: 0 0 22px rgba(45, 212, 191, 0.12);
+  }
+  .card.ok-glow {
+    border-color: rgba(52, 211, 153, 0.72);
+    box-shadow: 0 0 22px rgba(52, 211, 153, 0.14);
+  }
+  .card.err-glow {
+    border-color: rgba(251, 113, 133, 0.78);
+    box-shadow: 0 0 22px rgba(251, 113, 133, 0.16);
+  }
+  .card-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .card-title { font-size: 15px; font-weight: 700; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 9px;
+  }
+
+  /* Meta row */
+  .meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .meta-box {
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 7px 10px;
+  }
+  .meta-box.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .meta-box.err { border-color: var(--err); background: var(--err-bg); }
+  .meta-k { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+  .meta-v { font-family: var(--mono); font-size: 13.5px; font-weight: 700; margin-top: 1px; }
+
+  /* Sub-block */
+  .block {
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: border-color 0.25s, box-shadow 0.25s, opacity 0.25s;
+  }
+  .block.muted { opacity: 0.48; }
+  .block.hl-pay { border-color: var(--pay); box-shadow: 0 0 12px rgba(59, 130, 246, 0.16); }
+  .block.hl-enc { border-color: var(--enc); box-shadow: 0 0 12px rgba(167, 139, 250, 0.16); }
+  .block.hl-ok  { border-color: var(--ok);  box-shadow: 0 0 12px rgba(52, 211, 153, 0.16); }
+  .block.hl-err { border-color: var(--err); box-shadow: 0 0 12px rgba(251, 113, 133, 0.18); }
+  .block-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--dim);
+  }
+  .mini-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .mini-badge.ok  { color: var(--ok);  border-color: var(--ok);  background: var(--ok-bg); }
+  .mini-badge.err { color: var(--err); border-color: var(--err); background: var(--err-bg); }
+  .mini-badge.fv  { color: var(--fv);  border-color: var(--fv);  background: var(--fv-bg); }
+  .mini-badge.enc { color: var(--enc); border-color: var(--enc); background: var(--enc-bg); }
+
+  /* Byte tiles */
+  .frame-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .grp { display: flex; flex-direction: column; gap: 3px; }
+  .grp-lbl {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--muted);
+  }
+  .tiles {
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .tile {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 27px;
+    height: 27px;
+    padding: 0 3px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.22s ease;
+  }
+  .tile.pay  { color: #93c5fd; background: var(--pay-bg); border-color: rgba(59, 130, 246, 0.55); }
+  .tile.mac  { color: #fcd34d; background: var(--mac-bg); border-color: rgba(245, 158, 11, 0.55); }
+  .tile.enc  { color: #ddd6fe; background: var(--enc-bg); border-color: rgba(167, 139, 250, 0.55); }
+  .tile.fv   { color: #5eead4; background: var(--fv-bg);  border-color: rgba(45, 212, 191, 0.55); }
+  .tile.ok   { color: var(--ok);  background: var(--ok-bg);  border-color: rgba(52, 211, 153, 0.6); }
+  .tile.err  { color: #fecdd3; background: var(--err-bg); border-color: var(--err); box-shadow: 0 0 8px rgba(251, 113, 133, 0.35); }
+  .tile.zero { color: var(--muted); background: rgba(100, 116, 139, 0.14); border-color: rgba(100, 116, 139, 0.35); }
+
+  /* Center CAN Bus Card (clean, NO rail/bar behind tiles) */
+  .bus-col {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .bus-center {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .wire-packet {
+    width: 100%;
+    background: var(--inset);
+    border: 1.5px solid var(--border-hi);
+    border-radius: var(--rs);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    opacity: 0.5;
+    transition: opacity 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+  .wire-packet.sent {
+    opacity: 1;
+    border-color: var(--enc);
+    box-shadow: 0 0 20px rgba(167, 139, 250, 0.2);
+  }
+  .wire-packet.arrived {
+    opacity: 1;
+    border-color: var(--fv);
+    box-shadow: 0 0 18px rgba(45, 212, 191, 0.16);
+  }
+  .wire-packet.attack {
+    opacity: 1;
+    border-color: var(--err);
+    box-shadow: 0 0 20px rgba(251, 113, 133, 0.24);
+  }
+  .wire-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--fv);
+    background: var(--fv-bg);
+    border: 1px solid rgba(45, 212, 191, 0.45);
+    border-radius: 999px;
+    padding: 2px 10px;
+  }
+  .wire-id.err { color: var(--err); background: var(--err-bg); border-color: var(--err); }
+  .bus-groups {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .bus-grp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .bus-grp-lbl {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--dim);
+  }
+  .event-pill {
+    width: 100%;
+    border-radius: var(--rs);
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    display: none;
+  }
+  .event-pill.show { display: block; animation: fadeIn 0.25s ease; }
+  .event-pill.warn {
+    background: var(--mac-bg);
+    border: 1px dashed var(--mac);
+    color: #fde68a;
+  }
+  .event-pill.err {
+    background: var(--err-bg);
+    border: 1px dashed var(--err);
+    color: #ffe4e6;
+  }
+  .eavesdrop {
+    width: 100%;
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--dim);
+    text-align: center;
+  }
+  .eavesdrop strong { color: var(--text); }
+
+  /* RX checks & comparison row */
+  .cmp-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #cbd5e1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .verdict-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .verdict {
+    border-radius: var(--rs);
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    background: var(--inset);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    transition: all 0.25s ease;
+  }
+  .verdict.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+  .verdict.err { background: var(--err-bg); border-color: var(--err); color: var(--err); animation: shake 0.35s ease; }
+  .wipe-pill {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: var(--rs);
+    border: 1px solid var(--border);
+    background: var(--inset);
+    color: var(--muted);
+    white-space: nowrap;
+    transition: all 0.25s ease;
+  }
+  .wipe-pill.on {
+    border-color: var(--fv);
+    background: var(--fv-bg);
+    color: #ccfbf1;
+    box-shadow: 0 0 12px rgba(45, 212, 191, 0.2);
+  }
+
+  /* Interactive Byte-by-Byte XOR Breakdown */
+  .xor-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .xor-card.active {
+    border-color: var(--enc);
+    box-shadow: 0 0 18px rgba(167, 139, 250, 0.14);
+  }
+  .xor-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .xor-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .xor-table {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .xcol {
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 7px 4px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .xcol:hover { border-color: var(--border-hi); }
+  .xcol.sel {
+    border-color: var(--enc);
+    background: rgba(167, 139, 250, 0.14);
+  }
+  .xcol.skip {
+    border-color: rgba(45, 212, 191, 0.45);
+    background: rgba(45, 212, 191, 0.08);
+  }
+  .xcol.skip.sel {
+    border-color: var(--fv);
+    background: rgba(45, 212, 191, 0.18);
+  }
+  .x-idx { font-size: 10px; color: var(--muted); }
+  .x-in  { color: #93c5fd; font-weight: 700; }
+  .x-op  { color: var(--enc); font-size: 11px; font-weight: 700; }
+  .x-ks  { color: #ddd6fe; font-weight: 700; }
+  .x-out { color: var(--text); font-weight: 700; }
+  .xor-bin {
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 9px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #e2e8f0;
+    overflow-x: auto;
+  }
+
+  /* Collapsible Technical Details Drawer */
+  details.tech {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+  details.tech summary {
+    padding: 12px 14px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13.5px;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    user-select: none;
+  }
+  details.tech summary::-webkit-details-marker { display: none; }
+  details.tech summary:hover { background: var(--surface-2); }
+  .tech-body {
+    border-top: 1px solid var(--border);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tech-box {
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .tech-lbl { color: var(--dim); font-size: 11px; font-weight: 600; }
+  pre.code-snip {
+    margin: 0;
+    background: var(--inset);
+    border: 1px solid var(--border);
+    border-radius: var(--rs);
+    padding: 11px 12px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #cbd5e1;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+  .selfcheck {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ok);
+    background: var(--ok-bg);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    border-radius: 999px;
+    padding: 2px 9px;
+  }
+  .selfcheck.fail { color: var(--err); background: var(--err-bg); border-color: var(--err); }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-4px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 1040px) {
+    .stage { grid-template-columns: 1fr; }
+    .stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .xor-table { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tech-grid { grid-template-columns: 1fr; }
+    .verdict-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 580px) {
+    select#scenarioSelect { min-width: 100%; }
+    .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .meta-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div>
+      <h1>AUTOSAR SecOC + CINNAMON Interactive Flow</h1>
+      <p>Authenticate-then-Encrypt over Classic CAN (8 bytes, zero padding)</p>
+    </div>
+    <select id="scenarioSelect" aria-label="Choose scenario"></select>
+  </header>
+
+  <!-- Controls Bar -->
+  <div class="controls">
+    <div class="ctrl-group">
+      <button id="btnPrev" title="Previous step (Left arrow)">&#9664; Prev</button>
+      <button id="btnPlay" class="primary" title="Play / Pause (Space)">&#10074;&#10074; Pause</button>
+      <button id="btnNext" title="Next step (Right arrow)">Next &#9654;</button>
+      <button id="btnReset" title="Restart from Step 1 (R)">&#8634; Reset</button>
+      <span class="speed-lbl">Speed</span>
+      <select id="speedSelect" aria-label="Animation speed">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2x</option>
+      </select>
+    </div>
+    <div class="kbd-hint">
+      Shortcuts: <kbd>Space</kbd> Play/Pause &nbsp;<kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Step &nbsp;<kbd>R</kbd> Reset
+    </div>
+  </div>
+
+  <!-- 6-Step Clickable Timeline -->
+  <div class="stepper-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <nav class="stepper" id="stepper" aria-label="6 animation steps"></nav>
+  </div>
+
+  <!-- Narration Banner -->
+  <section class="banner" id="banner">
+    <div>
+      <div class="banner-title" id="bannerTitle">Step 1: Build SecOC</div>
+      <div class="banner-desc" id="bannerDesc"></div>
+    </div>
+    <div class="fn-badge" id="bannerFn">secoc_protect()</div>
+  </section>
+
+  <!-- Legend -->
+  <div class="legend">
+    <span class="leg"><span class="dot" style="background:var(--pay)"></span>Payload</span>
+    <span class="leg"><span class="dot" style="background:var(--mac)"></span>Trunc_MAC</span>
+    <span class="leg"><span class="dot" style="background:var(--fv)"></span>Trunc_FV (plaintext)</span>
+    <span class="leg"><span class="dot" style="background:var(--enc)"></span>Encrypted / T0 / S0</span>
+    <span class="leg"><span class="dot" style="background:var(--ok)"></span>Valid / Match / Committed</span>
+    <span class="leg"><span class="dot" style="background:var(--err)"></span>Tamper / Mismatch / Rejected</span>
+  </div>
+
+  <!-- 3-Column Horizontal Pipeline Stage -->
+  <main class="stage">
+    <!-- Left: Sender (TX) -->
+    <section class="card" id="txCard">
+      <div class="card-hdr">
+        <div class="card-title">Sender (TX)</div>
+        <span class="chip">cinnamon_protect()</span>
+      </div>
+
+      <div class="meta-row">
+        <div class="meta-box">
+          <div class="meta-k">CAN_ID</div>
+          <div class="meta-v" id="txCanId" style="color:var(--fv)">0x123</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-k">TX FV (prev &rarr; next)</div>
+          <div class="meta-v" id="txFv">41 &rarr; 42</div>
+        </div>
+      </div>
+
+      <div class="block" id="txPlainBlock">
+        <div class="block-hdr">
+          <span>plain_frame[8]</span>
+          <span class="mini-badge">secoc_protect()</span>
+        </div>
+        <div class="frame-groups">
+          <div class="grp">
+            <span class="grp-lbl">[0..3] Payload</span>
+            <div class="tiles" id="txPlainPay"></div>
+          </div>
+          <div class="grp">
+            <span class="grp-lbl">[4..6] Trunc_MAC</span>
+            <div class="tiles" id="txPlainMac"></div>
+          </div>
+          <div class="grp">
+            <span class="grp-lbl">[7] Trunc_FV</span>
+            <div class="tiles" id="txPlainFv"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block" id="txCtrBlock">
+        <div class="block-hdr">
+          <span>T0_tx &rarr; AES-128(K_ENC) &rarr; S0_tx[0..6]</span>
+          <span class="mini-badge enc">CTR Keystream</span>
+        </div>
+        <div class="cmp-line" id="txT0Preview"></div>
+        <div class="tiles" id="txMaskTiles"></div>
+        <div style="font-size:10.5px;color:var(--muted)">Only first 7 bytes S0[0..6] are XORed. S0[7..15] discarded.</div>
+      </div>
+
+      <div class="block" id="txOutBlock">
+        <div class="block-hdr">
+          <span>TX Output: wire_tx[8]</span>
+          <span class="mini-badge">plain[0..6] &oplus; S0[0..6]</span>
+        </div>
+        <div class="tiles" id="txWireTiles"></div>
+      </div>
+    </section>
+
+    <!-- Center: CAN Bus (8 Bytes) — NO rail/bar behind tiles -->
+    <section class="bus-col" id="busCard">
+      <div style="text-align:center;width:100%;border-bottom:1px solid var(--border);padding-bottom:8px">
+        <div class="card-title">CAN Bus (8 Bytes)</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">Classic CAN Wire Frame &middot; DLC = 8</div>
+      </div>
+
+      <div class="bus-center">
+        <div class="wire-packet" id="wirePacket">
+          <div class="wire-id" id="wireId">ID: 0x123</div>
+          <div class="bus-groups">
+            <div class="bus-grp">
+              <div class="tiles" id="wireEncPay"></div>
+              <span class="bus-grp-lbl">Enc Payload [0..3]</span>
+            </div>
+            <div class="bus-grp">
+              <div class="tiles" id="wireEncMac"></div>
+              <span class="bus-grp-lbl">Enc MAC [4..6]</span>
+            </div>
+            <div class="bus-grp">
+              <div class="tiles" id="wireFv"></div>
+              <span class="bus-grp-lbl" style="color:var(--fv)">Trunc_FV [7] &middot; Plaintext</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="event-pill" id="eventPill"></div>
+      </div>
+
+      <div class="eavesdrop">
+        <strong>Passive eavesdropper sees:</strong><br>
+        7 encrypted bytes + clear <code>Trunc_FV</code>.<br>
+        <span style="font-size:11px;color:var(--muted)">T0 and auth_data are never sent on the bus.</span>
+      </div>
+    </section>
+
+    <!-- Right: Receiver (RX) -->
+    <section class="card" id="rxCard">
+      <div class="card-hdr">
+        <div class="card-title">Receiver (RX)</div>
+        <span class="chip">cinnamon_verify()</span>
+      </div>
+
+      <div class="meta-row">
+        <div class="meta-box">
+          <div class="meta-k">Expected CAN_ID</div>
+          <div class="meta-v" id="rxCanId" style="color:var(--fv)">0x123</div>
+        </div>
+        <div class="meta-box" id="rxFvBox">
+          <div class="meta-k" id="rxFvLbl">stored_fv &rarr; candidate_fv</div>
+          <div class="meta-v" id="rxFv">41 &rarr; —</div>
+        </div>
+      </div>
+
+      <div class="block" id="rxCtrBlock">
+        <div class="block-hdr">
+          <span>FV Reconstruction &amp; T0_rx / S0_rx</span>
+          <span class="mini-badge" id="rxBranchBadge">Waiting</span>
+        </div>
+        <div class="cmp-line">
+          <span id="rxCmpText">rx_trunc vs stored_trunc</span>
+          <span class="mini-badge" id="rxT0MatchBadge">T0: —</span>
+        </div>
+        <div class="cmp-line">
+          <span style="font-size:10.5px;color:var(--dim)">Keystream S0_rx[0..6]:</span>
+          <span class="mini-badge" id="rxS0MatchBadge">S0: —</span>
+        </div>
+        <div class="tiles" id="rxMaskTiles"></div>
+      </div>
+
+      <div class="block" id="rxDecBlock">
+        <div class="block-hdr">
+          <span>Local Scratch: dec_frame[8]</span>
+          <span class="mini-badge" id="rxDecBadge">Temp buffer</span>
+        </div>
+        <div class="frame-groups">
+          <div class="grp">
+            <span class="grp-lbl">[0..3] Dec Payload</span>
+            <div class="tiles" id="rxDecPay"></div>
+          </div>
+          <div class="grp">
+            <span class="grp-lbl">[4..6] Dec MAC</span>
+            <div class="tiles" id="rxDecMac"></div>
+          </div>
+          <div class="grp">
+            <span class="grp-lbl">[7] Trunc_FV</span>
+            <div class="tiles" id="rxDecFv"></div>
+          </div>
+        </div>
+        <div class="cmp-line" id="rxMacCmp"></div>
+      </div>
+
+      <div class="block" id="rxOutBlock" style="padding:8px 10px">
+        <div class="block-hdr">
+          <span>payload_out[4]</span>
+          <span class="mini-badge" id="rxOutBadge">Uncommitted</span>
+        </div>
+        <div class="tiles" id="rxOutTiles"></div>
+      </div>
+
+      <div class="verdict-row">
+        <div class="verdict" id="rxVerdict">Waiting for Step 6 verification...</div>
+        <div class="wipe-pill" id="wipePill">secure_zero() Erased</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Interactive Byte-by-Byte XOR Breakdown Strip -->
+  <section class="xor-card" id="xorCard">
+    <div class="xor-hdr">
+      <div class="xor-title">
+        Interactive Byte-by-Byte XOR Breakdown
+        <span class="chip" id="xorModeChip">TX Encrypt (plain &oplus; S0)</span>
+      </div>
+      <span style="font-size:12px;color:var(--dim)">Click any byte [0..7] to inspect the exact binary XOR math</span>
+    </div>
+    <div class="xor-table" id="xorTable"></div>
+    <div class="xor-bin" id="xorBin">Click a byte column above to inspect the exact 8-bit XOR.</div>
+  </section>
+
+  <!-- Collapsible Technical Details Drawer (Closed by Default) -->
+  <details class="tech" id="techDetails">
+    <summary>
+      <span>Technical Details: Keys, T0, Full Buffers &amp; C Code</span>
+      <span class="selfcheck" id="selfCheckBadge">Checking...</span>
+    </summary>
+    <div class="tech-body">
+      <div class="tech-grid">
+        <div class="tech-box">
+          <span class="tech-lbl">K_AUTH (16B, AES-128-CMAC)</span>
+          <span id="detKAuth"></span>
+          <span class="tech-lbl" style="margin-top:4px">K_ENC (16B, AES-128-CTR)</span>
+          <span id="detKEnc"></span>
+        </div>
+        <div class="tech-box">
+          <span class="tech-lbl">Full 16B CMAC vs 3B Trunc_MAC (TX)</span>
+          <span id="detMacFull"></span>
+          <span class="tech-lbl" style="margin-top:4px">Full 16B S0_tx ([0..6] used | [7..15] discarded)</span>
+          <span id="detS0Full"></span>
+        </div>
+        <div class="tech-box">
+          <span class="tech-lbl">TX auth_data[16] = CAN_ID (4B) | Payload (4B) | Full_FV (8B)</span>
+          <div class="tiles" id="detTxAuth"></div>
+          <span class="tech-lbl" style="margin-top:4px">RX auth_data[16] (diff highlighted in red)</span>
+          <div class="tiles" id="detRxAuth"></div>
+        </div>
+        <div class="tech-box">
+          <span class="tech-lbl">TX T0[16] = CAN_ID (4B) | Full_FV (8B) | 00 00 00 00 (4B)</span>
+          <div class="tiles" id="detTxT0"></div>
+          <span class="tech-lbl" style="margin-top:4px">RX T0[16] (diff highlighted in red)</span>
+          <div class="tiles" id="detRxT0"></div>
+        </div>
+      </div>
+      <div>
+        <div class="tech-lbl" style="margin-bottom:5px" id="detCodeLabel">Correlated C code for current step:</div>
+        <pre class="code-snip" id="detCode"></pre>
+      </div>
+    </div>
+  </details>
+
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  /* =========================================================================
+   * 1. REAL FIPS 197 AES-128 + NIST SP 800-38B CMAC + SP 800-38A CTR
+   *    (Uses BigInt for exact 64-bit Freshness Value arithmetic)
+   * ========================================================================= */
+  const SBOX = new Uint8Array([
+    0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+    0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+    0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+    0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+    0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+    0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+    0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+    0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+    0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+    0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+    0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+    0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+    0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+    0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+    0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+    0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16
+  ]);
+  const RCON = new Uint8Array([0x00,0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80,0x1b,0x36]);
+
+  function xtime(x) { return ((x << 1) ^ ((x & 0x80) ? 0x1b : 0)) & 0xff; }
+
+  function aesKeyExpand(key) {
+    const rk = new Uint8Array(176);
+    rk.set(key);
+    for (let i = 16, r = 1; i < 176; i += 4) {
+      let t0 = rk[i-4], t1 = rk[i-3], t2 = rk[i-2], t3 = rk[i-1];
+      if (i % 16 === 0) {
+        const tmp = SBOX[t1] ^ RCON[r++];
+        t1 = SBOX[t2]; t2 = SBOX[t3]; t3 = SBOX[t0]; t0 = tmp;
+      }
+      rk[i]   = rk[i-16] ^ t0;
+      rk[i+1] = rk[i-15] ^ t1;
+      rk[i+2] = rk[i-14] ^ t2;
+      rk[i+3] = rk[i-13] ^ t3;
+    }
+    return rk;
+  }
+
+  function aesEncryptBlock(rk, block) {
+    const s = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) s[i] = block[i] ^ rk[i];
+    for (let round = 1; round <= 10; round++) {
+      for (let i = 0; i < 16; i++) s[i] = SBOX[s[i]];
+      let t = s[1]; s[1] = s[5]; s[5] = s[9]; s[9] = s[13]; s[13] = t;
+      t = s[2]; s[2] = s[10]; s[10] = t;
+      t = s[6]; s[6] = s[14]; s[14] = t;
+      t = s[15]; s[15] = s[11]; s[11] = s[7]; s[7] = s[3]; s[3] = t;
+      if (round < 10) {
+        for (let c = 0; c < 16; c += 4) {
+          const a0 = s[c], a1 = s[c+1], a2 = s[c+2], a3 = s[c+3];
+          const xr = a0 ^ a1 ^ a2 ^ a3;
+          s[c]   = a0 ^ xr ^ xtime(a0 ^ a1);
+          s[c+1] = a1 ^ xr ^ xtime(a1 ^ a2);
+          s[c+2] = a2 ^ xr ^ xtime(a2 ^ a3);
+          s[c+3] = a3 ^ xr ^ xtime(a3 ^ a0);
+        }
+      }
+      const off = round * 16;
+      for (let i = 0; i < 16; i++) s[i] ^= rk[off + i];
+    }
+    return s;
+  }
+
+  function shiftLeft1(src) {
+    const out = new Uint8Array(16);
+    let carry = 0;
+    for (let i = 15; i >= 0; i--) {
+      out[i] = ((src[i] << 1) | carry) & 0xff;
+      carry = (src[i] & 0x80) ? 1 : 0;
+    }
+    return out;
+  }
+
+  function deriveCmacSubkeys(rk) {
+    const L = aesEncryptBlock(rk, new Uint8Array(16));
+    const K1 = shiftLeft1(L);
+    if (L[0] & 0x80) K1[15] ^= 0x87;
+    const K2 = shiftLeft1(K1);
+    if (K1[0] & 0x80) K2[15] ^= 0x87;
+    return { K1, K2 };
+  }
+
+  function aesCmac16(rk, K1, msg16) {
+    const blk = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) blk[i] = msg16[i] ^ K1[i];
+    return aesEncryptBlock(rk, blk);
+  }
+
+  function storeBE32(out, off, v) {
+    const u = v >>> 0;
+    out[off] = (u >>> 24) & 0xff; out[off+1] = (u >>> 16) & 0xff;
+    out[off+2] = (u >>> 8) & 0xff; out[off+3] = u & 0xff;
+  }
+
+  function storeBE64(out, off, vBig) {
+    let v = BigInt(vBig);
+    for (let i = 7; i >= 0; i--) {
+      out[off + i] = Number(v & 0xffn);
+      v >>= 8n;
+    }
+  }
+
+  function buildAuthData(canId, payload4, fvBig) {
+    const a = new Uint8Array(16);
+    storeBE32(a, 0, canId);
+    a.set(payload4, 4);
+    storeBE64(a, 8, fvBig);
+    return a;
+  }
+
+  function buildT0(canId, fvBig) {
+    const t = new Uint8Array(16);
+    storeBE32(t, 0, canId);
+    storeBE64(t, 4, fvBig);
+    storeBE32(t, 12, 0);
+    return t;
+  }
+
+  function reconstructFV(storedBig, rxTrunc) {
+    const stored = BigInt(storedBig);
+    const rxT = rxTrunc & 0xff;
+    const storedTrunc = Number(stored & 0xffn);
+    let upper = stored & ~0xffn;
+    const rolled = rxT <= storedTrunc;
+    if (rolled) upper += 0x100n;
+    return {
+      candidate: upper | BigInt(rxT),
+      branch: rolled ? "R_ROLL" : "R_SAME",
+      rolled,
+      storedTrunc,
+      rxTrunc: rxT
+    };
+  }
+
+  /* Project test constants */
+  const K_AUTH  = new Uint8Array([0x2b,0x7e,0x15,0x16,0x28,0xae,0xd2,0xa6,0xab,0xf7,0x15,0x88,0x09,0xcf,0x4f,0x3c]);
+  const K_ENC   = new Uint8Array([0x00,0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x99,0xaa,0xbb,0xcc,0xdd,0xee,0xff]);
+  const PAYLOAD = new Uint8Array([0x12,0x34,0x56,0x78]);
+  const CANARY  = new Uint8Array([0xaa,0xaa,0xaa,0xaa]);
+
+  const RK_AUTH = aesKeyExpand(K_AUTH);
+  const { K1: CMAC_K1 } = deriveCmacSubkeys(RK_AUTH);
+  const RK_ENC  = aesKeyExpand(K_ENC);
+
+  const hex = n => (n & 0xff).toString(16).padStart(2, "0");
+  const bin8 = n => (n & 0xff).toString(2).padStart(8, "0");
+  const hexJoin = arr => Array.from(arr, hex).join(" ");
+  const eqArr = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+  function runCinnamonTx(canId, fvBig) {
+    const authData = buildAuthData(canId, PAYLOAD, fvBig);
+    const fullMac = aesCmac16(RK_AUTH, CMAC_K1, authData);
+    const plain = new Uint8Array(8);
+    plain.set(PAYLOAD, 0);
+    plain[4] = fullMac[0]; plain[5] = fullMac[1]; plain[6] = fullMac[2];
+    plain[7] = Number(BigInt(fvBig) & 0xffn);
+    const t0 = buildT0(canId, fvBig);
+    const s0 = aesEncryptBlock(RK_ENC, t0);
+    const wire = new Uint8Array(8);
+    for (let i = 0; i < 7; i++) wire[i] = plain[i] ^ s0[i];
+    wire[7] = plain[7];
+    return { authData, fullMac, plain, t0, s0, wire };
+  }
+
+  /* Startup self-check against verified plain SecOC frame_42 vector */
+  const check42 = runCinnamonTx(0x123, 42n).plain;
+  const selfOk = eqArr(check42, [0x12,0x34,0x56,0x78,0x87,0x75,0x21,0x2a]);
+  console.assert(selfOk, "AES/CMAC self-check failed for plain frame_42!");
+  const scBadge = document.getElementById("selfCheckBadge");
+  scBadge.textContent = selfOk ? "Self-check OK (frame_42 verified)" : "Self-check FAILED";
+  if (!selfOk) scBadge.classList.add("fail");
+
+  /* =========================================================================
+   * 2. EXACT 8 SCENARIOS (MATCHING THE SECOC SIMULATOR DROPDOWN)
+   * ========================================================================= */
+  function buildScenario(def) {
+    const tx = runCinnamonTx(def.txCanId, BigInt(def.txFv));
+    const wireRx = new Uint8Array(tx.wire);
+    if (def.tamperIndex !== undefined) wireRx[def.tamperIndex] ^= def.tamperMask;
+
+    const rec = reconstructFV(BigInt(def.rxInitialFv), wireRx[7]);
+    const rxT0 = buildT0(def.rxCanId, rec.candidate);
+    const rxS0 = aesEncryptBlock(RK_ENC, rxT0);
+    const dec = new Uint8Array(8);
+    for (let i = 0; i < 7; i++) dec[i] = wireRx[i] ^ rxS0[i];
+    dec[7] = wireRx[7];
+
+    const rxAuth = buildAuthData(def.rxCanId, dec.slice(0, 4), rec.candidate);
+    const rxMacFull = aesCmac16(RK_AUTH, CMAC_K1, rxAuth);
+    const expectedMac = rxMacFull.slice(0, 3);
+    const macMatch = (dec[4] === expectedMac[0]) && (dec[5] === expectedMac[1]) && (dec[6] === expectedMac[2]);
+    const t0Match = eqArr(tx.t0, rxT0);
+    const s0Match = eqArr(tx.s0, rxS0);
+    const verified = macMatch;
+    const finalFv = verified ? rec.candidate : BigInt(def.rxInitialFv);
+    const payloadOut = verified ? dec.slice(0, 4) : CANARY;
+    const status = verified ? "SECOC_OK" : "SECOC_ERR_MAC_FAILED";
+
+    return {
+      ...def,
+      tx, wireRx, rec, rxT0, rxS0, dec, rxAuth, rxMacFull, expectedMac,
+      macMatch, t0Match, s0Match, verified, finalFv, payloadOut, status
+    };
+  }
+
+  const SCENARIOS = [
+    {
+      label: "1. Normal (FV 41 → 42)",
+      txCanId: 0x123, rxCanId: 0x123, txPrevFv: 41, txFv: 42, rxInitialFv: 41,
+      mode: "normal", event: null, eventKind: ""
+    },
+    {
+      label: "2. Dropped Frames (42 → 50, 7 lost)",
+      txCanId: 0x123, rxCanId: 0x123, txPrevFv: 49, txFv: 50, rxInitialFv: 42,
+      mode: "drop", lostCount: 7, event: "7 frames lost (43..49)", eventKind: "warn"
+    },
+    {
+      label: "3. 8-Bit Rollover (255 → 256)",
+      txCanId: 0x123, rxCanId: 0x123, txPrevFv: 255, txFv: 256, rxInitialFv: 255,
+      mode: "rollover", event: "Trunc_FV wraps 0xff → 0x00", eventKind: "warn"
+    },
+    {
+      label: "4. Max Drop Boundary (50 → 306, 255 lost)",
+      txCanId: 0x123, rxCanId: 0x123, txPrevFv: 305, txFv: 306, rxInitialFv: 50,
+      mode: "max_drop", lostCount: 255, event: "255 frames lost (max window)", eventKind: "warn"
+    },
+    {
+      label: "5. Out-of-Window Drop (50 → 307, 256 lost)",
+      txCanId: 0x123, rxCanId: 0x123, txPrevFv: 306, txFv: 307, rxInitialFv: 50,
+      mode: "oow_drop", lostCount: 256, event: "256 frames lost (too far!)", eventKind: "err"
+    },
+    {
+      label: "6. Replay Attack (old frame_42 at rx=50)",
+      txCanId: 0x123, rxCanId: 0x123, txPrevFv: 41, txFv: 42, rxInitialFv: 50,
+      mode: "replay", event: "Replayed old frame_42", eventKind: "err"
+    },
+    {
+      label: "7. 1-Bit Tamper (Trunc_FV byte 7: 0x33 → 0x32)",
+      txCanId: 0x123, rxCanId: 0x123, txPrevFv: 50, txFv: 51, rxInitialFv: 50,
+      mode: "tamper_fv", tamperIndex: 7, tamperMask: 0x01,
+      event: "Bit 0 flipped: 0x33 → 0x32", eventKind: "err"
+    },
+    {
+      label: "8. Cross-ID Spoof (0x123 frame on 0x124 rx)",
+      txCanId: 0x123, rxCanId: 0x124, txPrevFv: 255, txFv: 256, rxInitialFv: 255,
+      mode: "cross_id", event: "Routed 0x123 → 0x124", eventKind: "err"
+    }
+  ].map(buildScenario);
+
+  const STEPS = [
+    { num: 1, label: "Build SecOC",     fn: "secoc_protect()" },
+    { num: 2, label: "T0 → Keystream",  fn: "build_t0() + AES" },
+    { num: 3, label: "XOR Encrypt",     fn: "aes_ctr_encrypt()" },
+    { num: 4, label: "CAN Bus",         fn: "CAN Bus (DLC=8)" },
+    { num: 5, label: "FV & Decrypt",    fn: "reconstruct_fv() + CTR" },
+    { num: 6, label: "Verify & Wipe",   fn: "secoc_verify()" }
+  ];
+
+  const CODE_SNIPPETS = [
+    {
+      title: "src/cinnamon.c → cinnamon_protect() + src/secoc.c → secoc_protect()",
+      code: `/* Step 1: Authenticate first (Authenticate-then-Encrypt) */\nsecoc_status_t st = secoc_protect(&ctx->secoc, payload, plain_frame);\n// auth_data[16]  = [ CAN_ID (4B BE) | Payload (4B) | Full_FV (8B BE) ]\n// plain_frame[8] = [ Payload (4B)   | Trunc_MAC (3B) | Trunc_FV (1B) ]`
+    },
+    {
+      title: "src/cinnamon.c → build_t0() + src/aes_ctr.c",
+      code: `/* Step 2: Build 16-byte T0 and generate keystream S0 using K_ENC */\nbuild_t0(ctx->secoc.can_id, ctx->secoc.fv, t0);  // [CAN_ID | Full_FV | 0]\naes128_encrypt(&ctx->ctr.aes, t0, keystream);    // S0[0..15] (use [0..6])`
+    },
+    {
+      title: "src/cinnamon.c → cinnamon_protect() + src/aes_ctr.c → aes_ctr_encrypt()",
+      code: `/* Step 3: XOR bytes [0..6] with S0[0..6]; keep byte [7] plaintext */\naes_ctr_encrypt(&ctx->ctr, t0, plain_frame, enc_frame, CINNAMON_ENC_LEN /* 7U */);\nenc_frame[SECOC_FRAME_LEN - 1U] = plain_frame[SECOC_FRAME_LEN - 1U]; // Trunc_FV`
+    },
+    {
+      title: "CAN Bus Wire Frame (Classic CAN, DLC = 8)",
+      code: `/* Step 4: Transmit wire_tx[8] — zero padding, zero overhead */\n// Wire[0..3] = Encrypted Payload\n// Wire[4..6] = Encrypted Trunc_MAC\n// Wire[7]    = Plaintext Trunc_FV (Full_FV & 0xFF)`
+    },
+    {
+      title: "src/cinnamon.c → cinnamon_verify() + src/secoc.c → secoc_reconstruct_fv()",
+      code: `/* Step 5: Read plain byte [7], rebuild Full_FV & T0_rx, decrypt to temp buffer */\nsecoc_reconstruct_fv(ctx->secoc.fv, rx_trunc_fv, &candidate_fv);\nbuild_t0(ctx->secoc.can_id, candidate_fv, t0);\naes_ctr_encrypt(&ctx->ctr, t0, secured_frame, dec_frame, CINNAMON_ENC_LEN /* 7U */);\ndec_frame[SECOC_FRAME_LEN - 1U] = rx_trunc_fv;`
+    },
+    {
+      title: "src/cinnamon.c → cinnamon_verify() (Verify-Before-Commit + wipe)",
+      code: `/* Step 6: Commit fv & payload_out ONLY if CMAC matches; always wipe locals */\nst = secoc_verify(&ctx->secoc, dec_frame, payload_out);\nsecure_zero(t0, sizeof(t0));\nsecure_zero(dec_frame, sizeof(dec_frame));\n// keystream & counter inside aes_ctr_encrypt() also wiped with secure_zero()`
+    }
+  ];
+
+  /* =========================================================================
+   * 3. NARRATION HELPER (CLEAR, BEGINNER-FRIENDLY, SCENARIO-SPECIFIC)
+   * ========================================================================= */
+  function getNarration(sc, s) {
+    const idTx = "0x" + sc.txCanId.toString(16);
+    const idRx = "0x" + sc.rxCanId.toString(16);
+    if (s === 1) {
+      return `TX authenticates Payload (12 34 56 78) with K_AUTH to produce Trunc_MAC (${hexJoin(sc.tx.plain.slice(4,7))}) and appends Trunc_FV = 0x${hex(sc.tx.plain[7])} for FV = ${sc.txFv}.`;
+    }
+    if (s === 2) {
+      return `TX packs CAN_ID ${idTx}, Full_FV = ${sc.txFv}, and four zero bytes into T0_tx, then runs AES-128(K_ENC) to generate the 16-byte keystream S0_tx.`;
+    }
+    if (s === 3) {
+      return `TX XORs bytes [0..6] (Payload + Trunc_MAC) with S0_tx[0..6] to hide them. Byte [7] (Trunc_FV = 0x${hex(sc.tx.plain[7])}) skips XOR and stays plaintext so RX can reconstruct Full_FV first.`;
+    }
+    if (s === 4) {
+      switch (sc.mode) {
+        case "drop": return `7 frames (43..49) are lost on the bus, so frame_50 arrives next at RX (still at FV = 42).`;
+        case "rollover": return `Frame_256 travels on the bus with its 8-bit Trunc_FV wrapped from 0xff to 0x00.`;
+        case "max_drop": return `Exactly 255 frames (51..305) are lost (delta = 256). Frame_306 carries Trunc_FV = 0x32 — the exact same low byte as RX's stored 50.`;
+        case "oow_drop": return `256 frames (51..306) are lost (delta = 257). Frame_307 carries Trunc_FV = 0x33 — past the 256-frame recovery window.`;
+        case "replay": return `Attacker replays a genuine previously captured encrypted frame_42 (Trunc_FV = 0x2a) while RX is already at FV = 50.`;
+        case "tamper_fv": return `Attacker flips bit 0 of plaintext byte [7]: 0x33 (00110011) → 0x32 (00110010), leaving encrypted bytes [0..6] untouched.`;
+        case "cross_id": return `Valid encrypted frame_256 built for CAN_ID 0x123 is injected/routed to a receiver expecting CAN_ID 0x124.`;
+        default: return `The 8-byte wire frame travels from TX to RX. Any eavesdropper sees 7 encrypted bytes plus the clear Trunc_FV byte.`;
+      }
+    }
+    if (s === 5) {
+      switch (sc.mode) {
+        case "max_drop":
+          return `Because 0x32 <= 0x32 triggers R_ROLL (+0x100), RX recovers candidate_fv = 306 — matching TX! T0_rx == T0_tx, so decryption recovers the real plain_frame.`;
+        case "oow_drop":
+          return `0x33 (51) > 0x32 (50) picks R_SAME, guessing candidate_fv = 51 instead of 307! Wrong T0_rx → wrong keystream S0_rx → garbage dec_frame[0..6].`;
+        case "replay":
+          return `0x2a (42) <= 0x32 (50) triggers R_ROLL, guessing candidate_fv = 298 instead of 42! Wrong T0_rx → wrong keystream S0_rx → garbage dec_frame[0..6].`;
+        case "tamper_fv":
+          return `Tampered byte [7] = 0x32 <= 0x32 triggers R_ROLL, guessing candidate_fv = 306 instead of 51! Wrong T0_rx → wrong keystream S0_rx → garbage dec_frame[0..6].`;
+        case "cross_id":
+          return `candidate_fv reconstructs cleanly to 256 (0x00 <= 0xff → R_ROLL), BUT T0_rx uses CAN_ID ${idRx} instead of ${idTx} → wrong keystream S0_rx → garbage dec_frame[0..6].`;
+        default:
+          return `RX reads wire byte [7] = 0x${hex(sc.wireRx[7])}, uses ${sc.rec.branch} to get candidate_fv = ${sc.rec.candidate}, rebuilds the exact same T0_rx & S0_rx, and decrypts into scratch dec_frame.`;
+      }
+    }
+    if (sc.verified) {
+      return `All 3 decrypted MAC bytes match expected CMAC! RX commits FV = ${sc.finalFv}, delivers Payload 12 34 56 78, and wipes t0, dec_frame, and keystream via secure_zero().`;
+    }
+    if (sc.mode === "oow_drop") {
+      return `CMAC fails on the garbage dec_frame! RX returns SECOC_ERR_MAC_FAILED, keeps FV at 50, leaves payload_out as AA AA AA AA (external resync required), and wipes scratch buffers.`;
+    }
+    if (sc.mode === "tamper_fv") {
+      return `CMAC fails on the garbage dec_frame! RX returns SECOC_ERR_MAC_FAILED, keeps FV at 50, leaves payload_out as AA AA AA AA — so genuine frame_51 still passes afterward.`;
+    }
+    return `CMAC fails on the garbage dec_frame! Verify-Before-Commit returns SECOC_ERR_MAC_FAILED, keeps FV safely at ${sc.rxInitialFv}, leaves payload_out as AA AA AA AA, and wipes scratch buffers.`;
+  }
+
+  /* =========================================================================
+   * 4. RENDERING & INTERACTION
+   * ========================================================================= */
+  let scIdx = 0, step = 1, playing = true, speed = 1, xorSel = 0;
+  let timer = null;
+  const $ = id => document.getElementById(id);
+
+  function fillTiles(el, bytes, clsFn) {
+    el.innerHTML = "";
+    bytes.forEach((b, i) => {
+      const d = document.createElement("div");
+      const c = clsFn ? clsFn(i, b) : "";
+      d.className = "tile" + (c ? " " + c : "");
+      d.textContent = (typeof b === "number") ? hex(b) : b;
+      el.appendChild(d);
+    });
+  }
+
+  function buildUI() {
+    const sel = $("scenarioSelect");
+    SCENARIOS.forEach((s, i) => {
+      const o = document.createElement("option");
+      o.value = i;
+      o.textContent = s.label;
+      sel.appendChild(o);
+    });
+    const st = $("stepper");
+    STEPS.forEach(s => {
+      const btn = document.createElement("button");
+      btn.className = "step-pill";
+      btn.dataset.step = s.num;
+      btn.innerHTML = `<span class="step-num">${s.num}</span><span class="step-text">${s.label}</span>`;
+      btn.onclick = () => { stopPlay(); setStep(s.num); };
+      st.appendChild(btn);
+    });
+  }
+
+  function renderXorPanel(sc) {
+    const isRx = step >= 5;
+    const isActive = (step === 3 || step === 5);
+    $("xorCard").classList.toggle("active", isActive);
+    $("xorModeChip").textContent = isRx ? "RX Decrypt (wire ⊕ S0_rx)" : "TX Encrypt (plain ⊕ S0_tx)";
+
+    const inArr  = isRx ? sc.wireRx : sc.tx.plain;
+    const ksArr  = isRx ? sc.rxS0   : sc.tx.s0;
+    const outArr = isRx ? sc.dec    : sc.tx.wire;
+
+    const tbl = $("xorTable");
+    tbl.innerHTML = "";
+    for (let i = 0; i < 8; i++) {
+      const col = document.createElement("div");
+      if (i < 7) {
+        col.className = "xcol" + (i === xorSel ? " sel" : "");
+        col.innerHTML =
+          `<span class="x-idx">[${i}]</span>` +
+          `<span class="x-in">${hex(inArr[i])}</span>` +
+          `<span class="x-op">&oplus;</span>` +
+          `<span class="x-ks">${hex(ksArr[i])}</span>` +
+          `<span class="x-out">${hex(outArr[i])}</span>`;
+      } else {
+        col.className = "xcol skip" + (xorSel === 7 ? " sel" : "");
+        col.innerHTML =
+          `<span class="x-idx">[7]</span>` +
+          `<span style="color:var(--fv);font-weight:700">${hex(inArr[7])}</span>` +
+          `<span style="color:var(--fv);font-size:10px;font-weight:700">skip</span>` +
+          `<span style="color:var(--muted);font-size:10px">plain</span>` +
+          `<span style="color:var(--fv);font-weight:700">${hex(outArr[7])}</span>`;
+      }
+      col.onclick = () => { xorSel = i; renderXorPanel(sc); };
+      tbl.appendChild(col);
+    }
+
+    if (xorSel === 7) {
+      $("xorBin").innerHTML =
+        `<strong style="color:var(--fv)">Byte [7] skips CTR XOR</strong> &mdash; stays plaintext (<code>0x${hex(inArr[7])} = ${bin8(inArr[7])}</code>) so RX can rebuild <code>Full_FV</code> first before generating <code>T0_rx</code>.`;
+    } else {
+      const a = inArr[xorSel], k = ksArr[xorSel], o = outArr[xorSel];
+      $("xorBin").innerHTML =
+        `Byte <strong>[${xorSel}]</strong> (${isRx ? "RX Decrypt" : "TX Encrypt"}): &nbsp;` +
+        `<span style="color:#93c5fd">0x${hex(a)} (${bin8(a)})</span> &nbsp;&oplus;&nbsp; ` +
+        `<span style="color:#ddd6fe">0x${hex(k)} (${bin8(k)})</span> &nbsp;=&nbsp; ` +
+        `<strong>0x${hex(o)} (${bin8(o)})</strong>`;
+    }
+  }
+
+  function renderTechDetails(sc) {
+    $("detKAuth").textContent = hexJoin(K_AUTH);
+    $("detKEnc").textContent  = hexJoin(K_ENC);
+    $("detMacFull").textContent = `full: [${hexJoin(sc.tx.fullMac)}]  |  Trunc_MAC: [${hexJoin(sc.tx.plain.slice(4,7))}]`;
+    $("detS0Full").textContent  = `used: [${hexJoin(sc.tx.s0.slice(0,7))}]  |  discarded: [${hexJoin(sc.tx.s0.slice(7,16))}]`;
+
+    fillTiles($("detTxAuth"), sc.tx.authData, i => i < 4 ? "fv" : (i < 8 ? "pay" : "ok"));
+    fillTiles($("detRxAuth"), sc.rxAuth, i => sc.rxAuth[i] !== sc.tx.authData[i] ? "err" : (i < 4 ? "fv" : (i < 8 ? "pay" : "ok")));
+
+    fillTiles($("detTxT0"), sc.tx.t0, i => i < 4 ? "fv" : (i < 12 ? "pay" : "zero"));
+    fillTiles($("detRxT0"), sc.rxT0, i => sc.rxT0[i] !== sc.tx.t0[i] ? "err" : (i < 4 ? "fv" : (i < 12 ? "pay" : "zero")));
+
+    $("detCodeLabel").textContent = `Correlated C code for Step ${step} (${CODE_SNIPPETS[step - 1].title}):`;
+    $("detCode").textContent = CODE_SNIPPETS[step - 1].code;
+  }
+
+  function render() {
+    const sc = SCENARIOS[scIdx];
+
+    // Stepper & progress
+    $("progressFill").style.width = ((step / 6) * 100) + "%";
+    document.querySelectorAll(".step-pill").forEach(el => {
+      const n = Number(el.dataset.step);
+      el.classList.remove("active", "done", "err");
+      if (n < step) el.classList.add("done");
+      else if (n === step) {
+        el.classList.add("active");
+        if (n === 6 && !sc.verified) el.classList.add("err");
+      }
+    });
+
+    // Narration banner
+    const bnr = $("banner"), fn = $("bannerFn");
+    bnr.className = "banner";
+    fn.className = "fn-badge";
+    $("bannerTitle").textContent = `Step ${step} of 6: ${STEPS[step-1].label}`;
+    $("bannerDesc").textContent = getNarration(sc, step);
+    fn.textContent = STEPS[step-1].fn;
+    if (step === 4 && sc.eventKind === "err") { bnr.classList.add("err"); fn.classList.add("err"); }
+    if (step === 5 && !sc.t0Match) { bnr.classList.add("err"); fn.classList.add("err"); }
+    if (step === 6) {
+      if (sc.verified) { bnr.classList.add("ok"); fn.classList.add("ok"); fn.textContent = "SECOC_OK (0)"; }
+      else { bnr.classList.add("err"); fn.classList.add("err"); fn.textContent = "SECOC_ERR_MAC_FAILED (-2)"; }
+    }
+
+    // Card glows
+    $("txCard").className = "card" + (step <= 3 ? " active-glow" : "");
+    $("rxCard").className = "card" + (step === 5 ? (sc.t0Match ? " active-glow" : " err-glow") : (step === 6 ? (sc.verified ? " ok-glow" : " err-glow") : ""));
+
+    // Sender (TX)
+    $("txCanId").textContent = "0x" + sc.txCanId.toString(16);
+    $("txFv").textContent = `${sc.txPrevFv} → ${sc.txFv}`;
+    $("txPlainBlock").className = "block" + (step === 1 ? " hl-pay" : "");
+    fillTiles($("txPlainPay"), sc.tx.plain.slice(0,4), () => "pay");
+    fillTiles($("txPlainMac"), sc.tx.plain.slice(4,7), () => "mac");
+    fillTiles($("txPlainFv"),  [sc.tx.plain[7]],       () => "fv");
+
+    $("txCtrBlock").className = "block" + (step === 1 ? " muted" : (step === 2 ? " hl-enc" : ""));
+    $("txT0Preview").textContent = `T0_tx: ID=0x${sc.txCanId.toString(16)} | FV=${sc.txFv} | 0x00000000`;
+    fillTiles($("txMaskTiles"), step >= 2 ? sc.tx.s0.slice(0,7) : Array(7).fill("--"), () => step >= 2 ? "enc" : "");
+
+    $("txOutBlock").className = "block" + (step < 3 ? " muted" : (step === 3 ? " hl-enc" : ""));
+    fillTiles($("txWireTiles"), step >= 3 ? sc.tx.wire : Array(8).fill("--"), i => step < 3 ? "" : (i === 7 ? "fv" : "enc"));
+
+    // CAN Bus Card
+    const pkt = $("wirePacket");
+    pkt.className = "wire-packet";
+    if (step === 4) pkt.classList.add("sent");
+    else if (step >= 5) pkt.classList.add("arrived");
+    if (step >= 4 && sc.eventKind === "err") pkt.classList.add("attack");
+
+    const wid = $("wireId");
+    wid.textContent = "ID: 0x" + sc.txCanId.toString(16);
+    wid.className = "wire-id" + (step >= 4 && sc.mode === "cross_id" ? " err" : "");
+
+    const shownWire = (step >= 4) ? sc.wireRx : sc.tx.wire;
+    if (step >= 3) {
+      fillTiles($("wireEncPay"), shownWire.slice(0,4), () => "enc");
+      fillTiles($("wireEncMac"), shownWire.slice(4,7), () => "enc");
+      fillTiles($("wireFv"),     [shownWire[7]],       () => (step >= 4 && sc.mode === "tamper_fv") ? "err" : "fv");
+    } else {
+      fillTiles($("wireEncPay"), Array(4).fill("--"));
+      fillTiles($("wireEncMac"), Array(3).fill("--"));
+      fillTiles($("wireFv"),     ["--"]);
+    }
+
+    const ep = $("eventPill");
+    if (step >= 4 && sc.event) {
+      ep.textContent = (sc.eventKind === "err" ? "⚠ " : "● ") + sc.event;
+      ep.className = `event-pill show ${sc.eventKind}`;
+    } else {
+      ep.className = "event-pill";
+    }
+
+    // Receiver (RX)
+    $("rxCanId").textContent = "0x" + sc.rxCanId.toString(16);
+    const rxFvBox = $("rxFvBox");
+    rxFvBox.className = "meta-box";
+    if (step < 5) {
+      $("rxFvLbl").textContent = "stored_fv";
+      $("rxFv").textContent = `${sc.rxInitialFv}`;
+    } else if (step === 5) {
+      $("rxFvLbl").textContent = "stored_fv → candidate_fv";
+      $("rxFv").textContent = `${sc.rxInitialFv} → ${sc.rec.candidate}`;
+    } else if (sc.verified) {
+      $("rxFvLbl").textContent = "RX FV COMMITTED";
+      $("rxFv").textContent = `${sc.rxInitialFv} → ${sc.finalFv}`;
+      rxFvBox.classList.add("ok");
+    } else {
+      $("rxFvLbl").textContent = "RX FV KEPT SAFE";
+      $("rxFv").textContent = `${sc.finalFv} (unchanged)`;
+      rxFvBox.classList.add("err");
+    }
+
+    // RX CTR / FV reconstruction block
+    const rcb = $("rxCtrBlock"), rbb = $("rxBranchBadge"), t0b = $("rxT0MatchBadge"), s0b = $("rxS0MatchBadge");
+    rcb.className = "block" + (step < 5 ? " muted" : (sc.t0Match ? " hl-ok" : " hl-err"));
+    rbb.className = "mini-badge";
+    t0b.className = "mini-badge";
+    s0b.className = "mini-badge";
+
+    if (step < 5) {
+      rbb.textContent = "Waiting";
+      $("rxCmpText").textContent = "rx_trunc vs stored_trunc";
+      t0b.textContent = "T0: —";
+      s0b.textContent = "S0: —";
+      fillTiles($("rxMaskTiles"), Array(7).fill("--"));
+    } else {
+      const op = sc.rec.rolled ? "<=" : ">";
+      $("rxCmpText").textContent = `0x${hex(sc.rec.rxTrunc)} ${op} 0x${hex(sc.rec.storedTrunc)} (${sc.rec.rxTrunc} ${op} ${sc.rec.storedTrunc})`;
+      rbb.textContent = sc.rec.branch;
+      rbb.classList.add(sc.rec.rolled ? "enc" : "fv");
+
+      if (sc.t0Match) {
+        t0b.textContent = "T0_rx == T0_tx";
+        t0b.classList.add("ok");
+      } else {
+        t0b.textContent = "T0_rx ≠ T0_tx";
+        t0b.classList.add("err");
+      }
+      if (sc.s0Match) {
+        s0b.textContent = "S0_rx == S0_tx";
+        s0b.classList.add("ok");
+        fillTiles($("rxMaskTiles"), sc.rxS0.slice(0,7), () => "enc");
+      } else {
+        s0b.textContent = "S0_rx ≠ S0_tx";
+        s0b.classList.add("err");
+        fillTiles($("rxMaskTiles"), sc.rxS0.slice(0,7), () => "err");
+      }
+    }
+
+    // RX scratch dec_frame
+    const rdb = $("rxDecBlock"), rdbg = $("rxDecBadge"), rmc = $("rxMacCmp");
+    rdb.className = "block" + (step < 5 ? " muted" : (step === 5 ? (sc.t0Match ? " hl-enc" : " hl-err") : (sc.verified ? " hl-ok" : " hl-err")));
+    rdbg.className = "mini-badge";
+    if (step < 5) {
+      rdbg.textContent = "Temp buffer";
+      fillTiles($("rxDecPay"), Array(4).fill("--"));
+      fillTiles($("rxDecMac"), Array(3).fill("--"));
+      fillTiles($("rxDecFv"),  ["--"]);
+      rmc.textContent = "";
+    } else {
+      fillTiles($("rxDecPay"), sc.dec.slice(0,4), () => sc.t0Match ? "pay" : "err");
+      fillTiles($("rxDecMac"), sc.dec.slice(4,7), () => sc.t0Match ? "mac" : "err");
+      fillTiles($("rxDecFv"),  [sc.dec[7]],       () => (sc.mode === "tamper_fv") ? "err" : "fv");
+      if (step === 5) {
+        rdbg.textContent = sc.t0Match ? "Decrypted" : "Garbage!";
+        rdbg.classList.add(sc.t0Match ? "ok" : "err");
+        rmc.textContent = "CMAC check runs in Step 6...";
+      } else {
+        rdbg.textContent = sc.verified ? "MAC Match!" : "MAC Mismatch!";
+        rdbg.classList.add(sc.verified ? "ok" : "err");
+        rmc.innerHTML =
+          `<span>Expected: <strong>${hexJoin(sc.expectedMac)}</strong></span>` +
+          `<span>Decrypted: <strong style="color:${sc.verified ? "var(--ok)" : "var(--err)"}">${hexJoin(sc.dec.slice(4,7))}</strong></span>`;
+      }
+    }
+
+    // RX payload_out
+    const rob = $("rxOutBlock"), robg = $("rxOutBadge");
+    rob.className = "block" + (step < 6 ? " muted" : (sc.verified ? " hl-ok" : " hl-err"));
+    robg.className = "mini-badge";
+    if (step < 6) {
+      robg.textContent = "Uncommitted";
+      fillTiles($("rxOutTiles"), CANARY, () => "zero");
+    } else if (sc.verified) {
+      robg.textContent = "Delivered!";
+      robg.classList.add("ok");
+      fillTiles($("rxOutTiles"), sc.payloadOut, () => "ok");
+    } else {
+      robg.textContent = "Canary untouched";
+      robg.classList.add("err");
+      fillTiles($("rxOutTiles"), sc.payloadOut, () => "err");
+    }
+
+    // Verdict & secure_zero() pill
+    const vd = $("rxVerdict");
+    vd.className = "verdict";
+    if (step < 6) {
+      vd.textContent = "Waiting for Step 6 verification...";
+    } else if (sc.verified) {
+      vd.classList.add("ok");
+      vd.textContent = "✔ SECOC_OK — Accepted & Committed";
+    } else {
+      vd.classList.add("err");
+      vd.textContent = "✘ SECOC_ERR_MAC_FAILED — Rejected";
+    }
+
+    const wp = $("wipePill");
+    wp.classList.toggle("on", step === 6);
+    wp.title = step === 6
+      ? "t0, dec_frame, and keystream wiped via volatile secure_zero()"
+      : "Scratch buffers are wiped at Step 6";
+
+    renderXorPanel(sc);
+    renderTechDetails(sc);
+  }
+
+  /* =========================================================================
+   * 5. PLAYBACK & KEYBOARD SHORTCUTS
+   * ========================================================================= */
+  function syncPlayBtn() {
+    $("btnPlay").textContent = playing ? "❚❚ Pause" : "▶ Play";
+  }
+  function stopPlay() {
+    playing = false;
+    if (timer) { clearTimeout(timer); timer = null; }
+    syncPlayBtn();
+  }
+  function scheduleNext() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!playing) return;
+    const ms = Math.round(2500 / speed);
+    timer = setTimeout(() => {
+      if (step < 6) {
+        step++;
+        render();
+        scheduleNext();
+      } else {
+        stopPlay();
+      }
+    }, ms);
+  }
+  function setStep(n) {
+    step = Math.max(1, Math.min(6, n));
+    render();
+    if (playing) scheduleNext();
+  }
+
+  buildUI();
+  render();
+  scheduleNext();
+
+  $("scenarioSelect").onchange = e => {
+    scIdx = Number(e.target.value);
+    playing = true; syncPlayBtn();
+    setStep(1);
+  };
+  $("speedSelect").onchange = e => {
+    speed = Number(e.target.value);
+    if (playing) scheduleNext();
+  };
+  $("btnPrev").onclick = () => { stopPlay(); setStep(step - 1); };
+  $("btnNext").onclick = () => { stopPlay(); setStep(step + 1); };
+  $("btnReset").onclick = () => { playing = true; syncPlayBtn(); setStep(1); };
+  $("btnPlay").onclick = () => {
+    if (playing) {
+      stopPlay();
+    } else {
+      playing = true;
+      syncPlayBtn();
+      if (step === 6) setStep(1);
+      else scheduleNext();
+    }
+  };
+
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+    if (e.code === "Space") { e.preventDefault(); $("btnPlay").click(); }
+    else if (e.code === "ArrowRight") $("btnNext").click();
+    else if (e.code === "ArrowLeft") $("btnPrev").click();
+    else if (e.key === "r" || e.key === "R") $("btnReset").click();
+  });
+})();
+</script>
+</body>
+</html>

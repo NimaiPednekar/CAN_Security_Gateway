@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "aes_cmac.h"
+#include "inc/aes_cmac.h"
 
 int main(void)
 {

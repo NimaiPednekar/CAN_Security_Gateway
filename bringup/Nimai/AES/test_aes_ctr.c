@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "aes_ctr.h"
+#include "inc/aes_ctr.h"
 
 static void print_hex(const char *label, const uint8_t *buf, size_t len)
 {

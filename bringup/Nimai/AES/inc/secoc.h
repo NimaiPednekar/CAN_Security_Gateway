@@ -46,6 +46,11 @@ secoc_status_t secoc_verify(secoc_ctx_t *ctx,
                             const uint8_t secured_frame[SECOC_FRAME_LEN],
                             uint8_t payload_out[SECOC_PAYLOAD_LEN]);
 
+// Reconstructs candidate 64-bit Full_FV from stored_fv and Trunc_FV byte.
+secoc_status_t secoc_reconstruct_fv(uint64_t stored_fv,
+                                    uint8_t rx_trunc_fv,
+                                    uint64_t *candidate_fv_out);
+
 void secoc_clear(secoc_ctx_t *ctx);
 
 #endif
